@@ -30,17 +30,15 @@ so the GPUs are free again for games. To free them right away: `curl -s -X POST 
 
 ## Web UIs
 
-| What | Local | Notes |
+| What | Address (home LAN or VPN) | Login |
 |---|---|---|
-| llama-swap: models, logs, live activity | http://127.0.0.1:9292/ui | localhost only |
-| OpenCode web: chat with agents, watch sessions | http://192.168.202.132:4096 | LAN, user `opencode`, password in `private/secrets.env` |
-| LoopTroop: tickets, council, beads | http://127.0.0.1:3000 | sign-in link: `scripts/lt-link` |
+| OpenCode web: chat with agents, watch every session | http://192.168.202.132:4096 | user `opencode`, password in `private/secrets.env` |
+| LoopTroop: tickets, council, beads | https://192.168.202.132:8443 | one-time sign-in link per browser: `scripts/lt-link` |
+| llama-swap: loaded models, logs, live activity | https://192.168.202.132:9443/ui | same user/password as OpenCode web |
 
-From a phone or the Mac **at home** you can open OpenCode web on the LAN address now. For LoopTroop from other
-devices, and for anything away from home, use Tailscale: run `sudo sh ~/factory/scripts/setup-tailscale.sh` once,
-then `sh ~/factory/scripts/tailscale-serve.sh`. That gives private HTTPS links (LoopTroop only allows remote browsers
-over HTTPS). Then switch OpenCode web to local-only by changing `--hostname 0.0.0.0` to `127.0.0.1` in
-`configs/systemd/opencode-web.service`.
+The two HTTPS addresses use a self-signed certificate from Caddy (`factory-https.service`, `configs/Caddyfile`):
+accept the browser warning once per device. LoopTroop only allows remote browsers over HTTPS
+(`private/looptroop-remote.env`). Tailscale is optional; the scripts for it are in `scripts/`.
 
 From the Mac over SSH, without Tailscale: `ssh -L 3000:127.0.0.1:3000 -L 4096:127.0.0.1:4096 -L 9292:127.0.0.1:9292 krists-auders@<this machine>`,
 then open the `localhost` links on the Mac.

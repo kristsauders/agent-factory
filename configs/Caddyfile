@@ -1,0 +1,23 @@
+# HTTPS front for the LAN (self-signed "Caddy Local Authority" cert; accept the browser warning once per device).
+#   https://192.168.202.132:8443  -> LoopTroop (127.0.0.1:3000; it only allows remote browsers over HTTPS)
+#   https://192.168.202.132:9443  -> llama-swap UI/API (127.0.0.1:9292), same user/password as OpenCode web
+{
+	admin off
+	skip_install_trust
+	auto_https disable_redirects
+	default_sni 192.168.202.132
+	storage file_system {env.HOME}/factory/state/caddy
+}
+
+https://192.168.202.132:8443 {
+	tls internal
+	reverse_proxy 127.0.0.1:3000
+}
+
+https://192.168.202.132:9443 {
+	tls internal
+	basic_auth {
+		opencode {env.LLAMASWAP_UI_HASH}
+	}
+	reverse_proxy 127.0.0.1:9292
+}
