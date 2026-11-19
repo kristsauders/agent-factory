@@ -21,3 +21,10 @@ https://192.168.202.132:9443 {
 	}
 	reverse_proxy 127.0.0.1:9292
 }
+
+# Lets the factory container reach llama-swap (which only listens on 127.0.0.1) via the Docker bridge address.
+# Not reachable from the LAN: it binds 172.17.0.1 only.
+http://172.17.0.1:9292 {
+	bind 172.17.0.1
+	reverse_proxy 127.0.0.1:9292
+}
