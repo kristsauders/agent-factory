@@ -15,7 +15,9 @@
       "options": {
         "baseURL": "http://127.0.0.1:9292/v1",
         "apiKey": "local",
-        "timeout": 1800000
+        "timeout": 7200000,
+        "headerTimeout": 3600000,
+        "chunkTimeout": 1800000
       },
       "models": {
         "coder": {

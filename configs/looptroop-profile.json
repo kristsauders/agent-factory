@@ -1,8 +1,8 @@
 {
   "mainImplementer": "local/coder",
   "mainImplementerVariant": "high",
-  "councilMembers": "[\"local/reviewer\",\"local/planner\"]",
-  "councilMemberVariants": "{\"local/reviewer\": \"xhigh\", \"local/planner\": \"xhigh\"}",
+  "councilMembers": "[\"local/reviewer\"]",
+  "councilMemberVariants": "{\"local/reviewer\": \"xhigh\"}",
   "chatModel": "local/coder",
   "chatModelVariant": "low",
   "minCouncilQuorum": 2,
