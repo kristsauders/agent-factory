@@ -1,0 +1,7 @@
+[Unit]
+Description=Agent factory watchdog: stalled OpenCode sessions and disk space
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/factory/private/secrets.env
+ExecStart=/usr/bin/python3 -I %h/factory/scripts/watchdog.py

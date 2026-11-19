@@ -1,0 +1,105 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "local/coder",
+  "small_model": "local/coder",
+  "default_agent": "build",
+  "autoupdate": false,
+  "share": "disabled",
+  "provider": {
+    "local": {
+      "name": "Local (llama-swap)",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "http://127.0.0.1:9292/v1",
+        "apiKey": "local",
+        "timeout": 1800000
+      },
+      "models": {
+        "coder": {
+          "name": "coder · Qwen3.8-27B Q6_K · 128K (both GPUs)",
+          "reasoning": true, "tool_call": true, "temperature": true,
+          "limit": { "context": 131072, "output": 32768 },
+          "variants": {
+            "low":    { "chat_template_kwargs": { "reasoning_effort": "low" } },
+            "medium": { "chat_template_kwargs": { "reasoning_effort": "medium" } },
+            "high":   { "chat_template_kwargs": { "reasoning_effort": "high" } },
+            "xhigh":  { "chat_template_kwargs": { "reasoning_effort": "xhigh" } }
+          }
+        },
+        "coder-solo": {
+          "name": "coder-solo · Qwen3.8-27B Q4_K_XL · 96K (3090 only)",
+          "reasoning": true, "tool_call": true, "temperature": true,
+          "limit": { "context": 98304, "output": 32768 },
+          "variants": {
+            "low":    { "chat_template_kwargs": { "reasoning_effort": "low" } },
+            "medium": { "chat_template_kwargs": { "reasoning_effort": "medium" } },
+            "high":   { "chat_template_kwargs": { "reasoning_effort": "high" } },
+            "xhigh":  { "chat_template_kwargs": { "reasoning_effort": "xhigh" } }
+          }
+        },
+        "coder-long": {
+          "name": "coder-long · Qwen3.8-27B Q4_K_XL · 262K (both GPUs)",
+          "reasoning": true, "tool_call": true, "temperature": true,
+          "limit": { "context": 262144, "output": 32768 },
+          "variants": {
+            "medium": { "chat_template_kwargs": { "reasoning_effort": "medium" } },
+            "high":   { "chat_template_kwargs": { "reasoning_effort": "high" } },
+            "xhigh":  { "chat_template_kwargs": { "reasoning_effort": "xhigh" } }
+          }
+        },
+        "planner": {
+          "name": "planner · Qwen3.8-27B Q8_0 · 32K (both GPUs)",
+          "reasoning": true, "tool_call": true, "temperature": true,
+          "limit": { "context": 32768, "output": 16384 },
+          "variants": {
+            "medium": { "chat_template_kwargs": { "reasoning_effort": "medium" } },
+            "high":   { "chat_template_kwargs": { "reasoning_effort": "high" } },
+            "xhigh":  { "chat_template_kwargs": { "reasoning_effort": "xhigh" } }
+          }
+        },
+        "reviewer": {
+          "name": "reviewer · Muse Glimmer 30B Q4_K_M · 128K (3090)",
+          "reasoning": true, "tool_call": true, "temperature": true,
+          "limit": { "context": 131072, "output": 32768 },
+          "variants": {
+            "low":    { "chat_template_kwargs": { "reasoning_strength": "low" } },
+            "medium": { "chat_template_kwargs": { "reasoning_strength": "medium" } },
+            "high":   { "chat_template_kwargs": { "reasoning_strength": "high" } },
+            "xhigh":  { "chat_template_kwargs": { "reasoning_strength": "xhigh" } }
+          }
+        },
+        "helper": {
+          "name": "helper · Qwen3.5-9B Q4_K_XL · 64K (2070 SUPER)",
+          "reasoning": false, "tool_call": true, "temperature": true,
+          "limit": { "context": 65536, "output": 8192 }
+        }
+      }
+    }
+  },
+  "agent": {
+    "build":   { "model": "local/coder" },
+    "plan":    { "model": "local/planner" },
+    "explore": { "model": "local/coder", "variant": "low" },
+    "general": { "model": "local/coder" },
+    "title":   { "model": "local/coder", "variant": "low" },
+    "summary": { "model": "local/coder", "variant": "low" }
+  },
+  "instructions": ["{env:HOME}/factory/configs/opencode/AGENTS.md"],
+  "permission": {
+    "edit": "allow",
+    "bash": {
+      "*": "ask",
+      "git status*": "allow", "git diff*": "allow", "git log*": "allow", "git show*": "allow",
+      "git add*": "allow", "git commit*": "allow", "git switch*": "allow", "git checkout -b*": "allow",
+      "git worktree*": "allow", "git stash*": "allow", "git branch*": "allow",
+      "git push*": "deny",
+      "ls*": "allow", "cat *": "allow", "head *": "allow", "tail *": "allow", "wc *": "allow",
+      "rg *": "allow", "grep *": "allow", "find *": "allow", "tree*": "allow",
+      "python3 -m pytest*": "allow", "pytest*": "allow", "npm test*": "allow", "npm run test*": "allow",
+      "npm run lint*": "allow", "npm run build*": "allow", "cargo test*": "allow", "go test*": "allow",
+      "make test*": "allow", "rm -rf /*": "deny", "sudo *": "deny"
+    },
+    "webfetch": "ask",
+    "external_directory": "ask"
+  }
+}

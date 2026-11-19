@@ -1,0 +1,11 @@
+#!/bin/sh
+# OpenCode with the factory config (models from llama-swap, agents from ~/factory/configs/opencode).
+export OPENCODE_CONFIG_DIR="$HOME/factory/configs/opencode"
+export OPENCODE_CONFIG="$HOME/factory/configs/opencode/opencode.json"
+export OPENCODE_DISABLE_AUTOUPDATE=1
+# same separate config/data dirs as opencode-web.service, so sessions show up in the web UI too
+export XDG_CONFIG_HOME="$HOME/factory/state/xdg-config" XDG_DATA_HOME="$HOME/factory/state/xdg-data"
+export XDG_STATE_HOME="$HOME/factory/state/xdg-state" XDG_CACHE_HOME="$HOME/factory/state/xdg-cache"
+# tools for agents (pytest etc.) come first on PATH
+export PATH="$HOME/factory/venv/bin:$PATH"
+exec "$HOME/factory/bin/opencode/node_modules/.bin/opencode" "$@"

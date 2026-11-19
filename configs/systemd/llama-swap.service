@@ -1,0 +1,14 @@
+[Unit]
+Description=llama-swap model router for the local agent factory (127.0.0.1:9292)
+After=network.target
+
+[Service]
+ExecStart=%h/factory/bin/llama-swap/llama-swap -config %h/factory/configs/llama-swap.yaml -listen 127.0.0.1:9292 -watch-config
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=30
+Nice=5
+
+[Install]
+WantedBy=default.target

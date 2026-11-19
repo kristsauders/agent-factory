@@ -1,0 +1,19 @@
+[Unit]
+Description=LoopTroop orchestrator UI for the local agent factory (127.0.0.1:3000)
+After=opencode-web.service
+Wants=opencode-web.service
+
+[Service]
+WorkingDirectory=%h/factory/repos
+EnvironmentFile=%h/factory/private/secrets.env
+Environment=LOOPTROOP_CONFIG_DIR=%h/factory/state/looptroop
+Environment=LOOPTROOP_TRUSTED_EXECUTABLE_DIRS=%h/factory/bin/opencode/node_modules/.bin
+Environment=LOOPTROOP_OPENCODE_BASE_URL=http://127.0.0.1:4096
+Environment=PATH=%h/factory/venv/bin:%h/factory/bin/opencode/node_modules/.bin:/usr/local/nodejs/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/factory/bin/looptroop/node_modules/.bin/looptroop start --foreground --port 3000
+ExecStop=%h/factory/bin/looptroop/node_modules/.bin/looptroop stop
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

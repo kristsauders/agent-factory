@@ -1,0 +1,128 @@
+# llama-swap router for the local agent factory.
+# One endpoint: http://127.0.0.1:9292/v1 (OpenAI-compatible) and /upstream, /ui for the web UI.
+# Agents pick a model by name; the name decides weights, context size, GPUs and VRAM footprint.
+# Every number below was measured on this machine: see ~/factory/BENCHMARKS.md before changing ts/ctx.
+#   CUDA0 = RTX 3090 (24 GB, also drives the display)   CUDA1 = RTX 2070 SUPER (8 GB, chipset x4 slot)
+# Reasoning effort: defaults are set per model below (--reasoning-effort / reasoning_strength). A request can override
+# them with chat_template_kwargs (OpenCode variants do this), or by appending ":low", ":medium", ":high" or ":xhigh"
+# to the model name (e.g. "coder:xhigh"); the suffixed names share the same loaded weights, so they never cause a swap.
+
+healthCheckTimeout: 600
+logLevel: info
+startPort: 10001
+sendLoadingState: false
+unloadTimeout: 15
+globalTTL: 0
+
+macros:
+  server: >-
+    ${env.HOME}/factory/bin/llama.cpp/current/llama-server
+    --host 127.0.0.1 --port ${PORT} -np 1 -fa on -ngl 99 --jinja --metrics
+    --no-webui
+  models: ${env.HOME}/factory/models
+  qwen_thinking: --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --presence-penalty 0.0
+  mtp: --spec-type draft-mtp --spec-draft-n-max 2
+  kv8: -ctk q8_0 -ctv q8_0
+  # idle minutes before a model is unloaded (frees the GPUs for games etc.)
+  idle: 1800
+
+models:
+  # Default worker. Qwen3.8-27B Q6_K, 128K, split across both GPUs. ~44 tok/s @8K, ~29 tok/s @100K.
+  "coder":
+    name: "Qwen3.8-27B Q6_K · 128K · worker"
+    cmd: |
+      ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q6_K.gguf
+      -c 131072 --device CUDA0,CUDA1 -ts 82,18 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    filters: &qwen_effort
+      setParamsByID:
+        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_effort: low } }
+        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
+        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
+        "${MODEL_ID}:xhigh":  { chat_template_kwargs: { reasoning_effort: xhigh } }
+    capabilities: { tools: true, context: 131072 }
+
+  # Same weights family, Q4_K_XL, full 262K. Uses almost all VRAM on both cards: only for huge-context tasks.
+  "coder-long":
+    name: "Qwen3.8-27B Q4_K_XL · 262K · long context"
+    cmd: |
+      ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
+      -c 262144 --device CUDA0,CUDA1 -ts 84,16 -ub 256 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    filters: *qwen_effort
+    capabilities: { tools: true, context: 262144 }
+
+  # Q4_K_XL on the 3090 only, 96K, so the helper can stay loaded on the 2070 SUPER. ~47 tok/s.
+  "coder-solo":
+    name: "Qwen3.8-27B Q4_K_XL · 96K · 3090 only"
+    cmd: |
+      ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
+      -c 98304 --device CUDA0 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    filters: *qwen_effort
+    capabilities: { tools: true, context: 98304 }
+
+  # Max precision for planning and final review: Q8_0, 32K, both GPUs, no MTP (no room). ~20 tok/s.
+  "planner":
+    name: "Qwen3.8-27B Q8_0 · 32K · planner"
+    cmd: |
+      ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q8_0.gguf
+      -c 32768 --device CUDA0,CUDA1 -ts 77,23 ${kv8} ${qwen_thinking} --reasoning-effort xhigh
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    filters:
+      setParamsByID:
+        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
+        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
+        "${MODEL_ID}:xhigh":  { chat_template_kwargs: { reasoning_effort: xhigh } }
+    capabilities: { tools: true, context: 32768 }
+
+  # Independent reviewer from a different family: Meta Muse Glimmer 30B + DFlash drafter, 3090 only, 128K. ~57-68 tok/s.
+  "reviewer":
+    name: "Muse Glimmer 30B Q4_K_M · 128K · reviewer"
+    cmd: |
+      ${server} -m ${models}/Muse-Glimmer-30B-GGUF/Muse-Glimmer-30B-KQuant-17GB-Q4_K_M.gguf
+      -md ${models}/Muse-Glimmer-30B-GGUF/dflash-Muse-Glimmer-30B-Q4_K_M.gguf -ngld 99
+      --spec-type draft-dflash --spec-draft-n-max 4 --spec-draft-device CUDA0
+      -c 131072 --device CUDA0 --temp 1.0 --top-p 0.95 --top-k 64
+      --chat-template-kwargs '{"reasoning_strength":"xhigh"}'
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    filters:
+      setParamsByID:
+        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_strength: low } }
+        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_strength: medium } }
+        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_strength: high } }
+        "${MODEL_ID}:xhigh":  { chat_template_kwargs: { reasoning_strength: xhigh } }
+    capabilities: { tools: true, context: 131072 }
+
+  # Small helper on the 2070 SUPER only: exploration, summaries, titles. Qwen3.5-9B, non-thinking, 64K. ~56 tok/s.
+  "helper":
+    name: "Qwen3.5-9B Q4_K_XL · 64K · helper (2070S)"
+    cmd: |
+      ${server} -m ${models}/Qwen3.5-9B-GGUF/Qwen3.5-9B-UD-Q4_K_XL.gguf
+      -c 65536 --device CUDA1 ${kv8} --reasoning off
+      --temp 0.7 --top-p 0.8 --top-k 20 --min-p 0.0 --presence-penalty 1.5
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    capabilities: { tools: true, context: 65536 }
+
+routing:
+  router:
+    use: matrix
+    settings:
+      matrix:
+        # Which models may be loaded at the same time. A model in no set runs alone.
+        # coder, coder-long and planner use both GPUs, so they always run alone.
+        sets:
+          with_helper: "(coder-solo | reviewer) & helper"
+          coder_alone: "coder"
+          long_alone: "coder-long"
+          planner_alone: "planner"
+        evict_costs:
+          helper: 1
+          coder: 3
+          reviewer: 2

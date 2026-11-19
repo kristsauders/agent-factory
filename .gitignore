@@ -1,0 +1,12 @@
+# big or machine-local things (not version-controlled)
+models/
+bin/
+venv/
+state/
+private/
+logs/
+repos/
+bench/*.log
+bench/octest/
+__pycache__/
+bench/ref/

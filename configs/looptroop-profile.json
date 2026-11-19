@@ -1,0 +1,14 @@
+{
+  "mainImplementer": "local/coder",
+  "mainImplementerVariant": "high",
+  "councilMembers": "[\"local/reviewer\",\"local/planner\"]",
+  "councilMemberVariants": "{\"local/reviewer\": \"xhigh\", \"local/planner\": \"xhigh\"}",
+  "chatModel": "local/coder",
+  "chatModelVariant": "low",
+  "minCouncilQuorum": 2,
+  "perIterationTimeout": 3600000,
+  "executionSetupTimeout": 1800000,
+  "councilResponseTimeout": 3600000,
+  "opencodeRetryLimit": 10,
+  "opencodeRetryDelay": 60000
+}

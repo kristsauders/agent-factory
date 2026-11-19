@@ -1,0 +1,24 @@
+[Unit]
+Description=OpenCode server + web UI for the local agent factory (port 4096, password in ~/factory/private/secrets.env)
+After=network-online.target llama-swap.service
+Wants=llama-swap.service
+
+[Service]
+WorkingDirectory=%h/factory/repos
+EnvironmentFile=%h/factory/private/secrets.env
+Environment=OPENCODE_CONFIG_DIR=%h/factory/configs/opencode
+Environment=OPENCODE_CONFIG=%h/factory/configs/opencode/opencode.json
+Environment=OPENCODE_DISABLE_AUTOUPDATE=1
+# Own config/data/state dirs: your personal ~/.config/opencode and its sessions stay separate from the factory's.
+Environment=XDG_CONFIG_HOME=%h/factory/state/xdg-config
+Environment=XDG_DATA_HOME=%h/factory/state/xdg-data
+Environment=XDG_STATE_HOME=%h/factory/state/xdg-state
+Environment=XDG_CACHE_HOME=%h/factory/state/xdg-cache
+Environment=PATH=%h/factory/venv/bin:%h/factory/bin/opencode/node_modules/.bin:/usr/local/nodejs/bin:/usr/local/bin:/usr/bin:/bin
+# Reachable from the LAN (password protected). Change to 127.0.0.1 to make it local-only (e.g. once Tailscale serve is set up).
+ExecStart=%h/factory/bin/opencode/node_modules/.bin/opencode serve --hostname 0.0.0.0 --port 4096
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

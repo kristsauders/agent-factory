@@ -1,0 +1,6 @@
+#!/bin/sh
+# Print a one-time LoopTroop sign-in link (open it in the browser you want to use).
+export LOOPTROOP_CONFIG_DIR="$HOME/factory/state/looptroop"
+export LOOPTROOP_TRUSTED_EXECUTABLE_DIRS="$HOME/factory/bin/opencode/node_modules/.bin"
+[ -f "$HOME/factory/private/looptroop-remote.env" ] && { set -a; . "$HOME/factory/private/looptroop-remote.env"; set +a; }
+exec "$HOME/factory/bin/looptroop/node_modules/.bin/looptroop" open --print-url
