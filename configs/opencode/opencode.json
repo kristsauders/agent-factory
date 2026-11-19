@@ -5,6 +5,9 @@
   "default_agent": "build",
   "autoupdate": false,
   "share": "disabled",
+  "enabled_providers": [
+    "local"
+  ],
   "provider": {
     "local": {
       "name": "Local (llama-swap)",
@@ -16,90 +19,233 @@
       },
       "models": {
         "coder": {
-          "name": "coder · Qwen3.8-27B Q6_K · 128K (both GPUs)",
-          "reasoning": true, "tool_call": true, "temperature": true,
-          "limit": { "context": 131072, "output": 32768 },
+          "name": "coder \u00b7 Qwen3.8-27B Q6_K \u00b7 128K (both GPUs)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
           "variants": {
-            "low":    { "chat_template_kwargs": { "reasoning_effort": "low" } },
-            "medium": { "chat_template_kwargs": { "reasoning_effort": "medium" } },
-            "high":   { "chat_template_kwargs": { "reasoning_effort": "high" } },
-            "xhigh":  { "chat_template_kwargs": { "reasoning_effort": "xhigh" } }
+            "low": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "low"
+              }
+            },
+            "medium": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "medium"
+              }
+            },
+            "high": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "high"
+              }
+            },
+            "xhigh": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "xhigh"
+              }
+            }
           }
         },
         "coder-solo": {
-          "name": "coder-solo · Qwen3.8-27B Q4_K_XL · 96K (3090 only)",
-          "reasoning": true, "tool_call": true, "temperature": true,
-          "limit": { "context": 98304, "output": 32768 },
+          "name": "coder-solo \u00b7 Qwen3.8-27B Q4_K_XL \u00b7 96K (3090 only)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 98304,
+            "output": 32768
+          },
           "variants": {
-            "low":    { "chat_template_kwargs": { "reasoning_effort": "low" } },
-            "medium": { "chat_template_kwargs": { "reasoning_effort": "medium" } },
-            "high":   { "chat_template_kwargs": { "reasoning_effort": "high" } },
-            "xhigh":  { "chat_template_kwargs": { "reasoning_effort": "xhigh" } }
+            "low": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "low"
+              }
+            },
+            "medium": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "medium"
+              }
+            },
+            "high": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "high"
+              }
+            },
+            "xhigh": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "xhigh"
+              }
+            }
           }
         },
         "coder-long": {
-          "name": "coder-long · Qwen3.8-27B Q4_K_XL · 262K (both GPUs)",
-          "reasoning": true, "tool_call": true, "temperature": true,
-          "limit": { "context": 262144, "output": 32768 },
+          "name": "coder-long \u00b7 Qwen3.8-27B Q4_K_XL \u00b7 262K (both GPUs)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          },
           "variants": {
-            "medium": { "chat_template_kwargs": { "reasoning_effort": "medium" } },
-            "high":   { "chat_template_kwargs": { "reasoning_effort": "high" } },
-            "xhigh":  { "chat_template_kwargs": { "reasoning_effort": "xhigh" } }
+            "medium": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "medium"
+              }
+            },
+            "high": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "high"
+              }
+            },
+            "xhigh": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "xhigh"
+              }
+            }
           }
         },
         "planner": {
-          "name": "planner · Qwen3.8-27B Q8_0 · 32K (both GPUs)",
-          "reasoning": true, "tool_call": true, "temperature": true,
-          "limit": { "context": 32768, "output": 16384 },
+          "name": "planner \u00b7 Qwen3.8-27B Q8_0 \u00b7 32K (both GPUs)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 32768,
+            "output": 16384
+          },
           "variants": {
-            "medium": { "chat_template_kwargs": { "reasoning_effort": "medium" } },
-            "high":   { "chat_template_kwargs": { "reasoning_effort": "high" } },
-            "xhigh":  { "chat_template_kwargs": { "reasoning_effort": "xhigh" } }
+            "medium": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "medium"
+              }
+            },
+            "high": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "high"
+              }
+            },
+            "xhigh": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "xhigh"
+              }
+            }
           }
         },
         "reviewer": {
-          "name": "reviewer · Muse Glimmer 30B Q4_K_M · 128K (3090)",
-          "reasoning": true, "tool_call": true, "temperature": true,
-          "limit": { "context": 131072, "output": 32768 },
+          "name": "reviewer \u00b7 Muse Glimmer 30B Q4_K_M \u00b7 128K (3090)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
           "variants": {
-            "low":    { "chat_template_kwargs": { "reasoning_strength": "low" } },
-            "medium": { "chat_template_kwargs": { "reasoning_strength": "medium" } },
-            "high":   { "chat_template_kwargs": { "reasoning_strength": "high" } },
-            "xhigh":  { "chat_template_kwargs": { "reasoning_strength": "xhigh" } }
+            "low": {
+              "chat_template_kwargs": {
+                "reasoning_strength": "low"
+              }
+            },
+            "medium": {
+              "chat_template_kwargs": {
+                "reasoning_strength": "medium"
+              }
+            },
+            "high": {
+              "chat_template_kwargs": {
+                "reasoning_strength": "high"
+              }
+            },
+            "xhigh": {
+              "chat_template_kwargs": {
+                "reasoning_strength": "xhigh"
+              }
+            }
           }
         },
         "helper": {
-          "name": "helper · Qwen3.5-9B Q4_K_XL · 64K (2070 SUPER)",
-          "reasoning": false, "tool_call": true, "temperature": true,
-          "limit": { "context": 65536, "output": 8192 }
+          "name": "helper \u00b7 Qwen3.5-9B Q4_K_XL \u00b7 64K (2070 SUPER)",
+          "reasoning": false,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          }
         }
       }
     }
   },
   "agent": {
-    "build":   { "model": "local/coder" },
-    "plan":    { "model": "local/planner" },
-    "explore": { "model": "local/coder", "variant": "low" },
-    "general": { "model": "local/coder" },
-    "title":   { "model": "local/coder", "variant": "low" },
-    "summary": { "model": "local/coder", "variant": "low" }
+    "build": {
+      "model": "local/coder"
+    },
+    "plan": {
+      "model": "local/planner"
+    },
+    "explore": {
+      "model": "local/coder",
+      "variant": "low"
+    },
+    "general": {
+      "model": "local/coder"
+    },
+    "title": {
+      "model": "local/coder",
+      "variant": "low"
+    },
+    "summary": {
+      "model": "local/coder",
+      "variant": "low"
+    }
   },
-  "instructions": ["{env:HOME}/factory/configs/opencode/AGENTS.md"],
+  "instructions": [
+    "{env:HOME}/factory/configs/opencode/AGENTS.md"
+  ],
   "permission": {
     "edit": "allow",
     "bash": {
       "*": "ask",
-      "git status*": "allow", "git diff*": "allow", "git log*": "allow", "git show*": "allow",
-      "git add*": "allow", "git commit*": "allow", "git switch*": "allow", "git checkout -b*": "allow",
-      "git worktree*": "allow", "git stash*": "allow", "git branch*": "allow",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "git show*": "allow",
+      "git add*": "allow",
+      "git commit*": "allow",
+      "git switch*": "allow",
+      "git checkout -b*": "allow",
+      "git worktree*": "allow",
+      "git stash*": "allow",
+      "git branch*": "allow",
       "git push*": "deny",
-      "ls*": "allow", "cat *": "allow", "head *": "allow", "tail *": "allow", "wc *": "allow",
-      "rg *": "allow", "grep *": "allow", "find *": "allow", "tree*": "allow",
-      "python3 -m pytest*": "allow", "pytest*": "allow", "npm test*": "allow", "npm run test*": "allow",
-      "npm run lint*": "allow", "npm run build*": "allow", "cargo test*": "allow", "go test*": "allow",
-      "make test*": "allow", "rm -rf /*": "deny", "sudo *": "deny"
+      "ls*": "allow",
+      "cat *": "allow",
+      "head *": "allow",
+      "tail *": "allow",
+      "wc *": "allow",
+      "rg *": "allow",
+      "grep *": "allow",
+      "find *": "allow",
+      "tree*": "allow",
+      "python3 -m pytest*": "allow",
+      "pytest*": "allow",
+      "npm test*": "allow",
+      "npm run test*": "allow",
+      "npm run lint*": "allow",
+      "npm run build*": "allow",
+      "cargo test*": "allow",
+      "go test*": "allow",
+      "make test*": "allow",
+      "rm -rf /*": "deny",
+      "sudo *": "deny"
     },
     "webfetch": "ask",
-    "external_directory": "ask"
+    "external_directory": "ask",
+    "websearch": "deny"
   }
 }

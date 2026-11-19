@@ -9,6 +9,8 @@ EnvironmentFile=%h/factory/private/secrets.env
 Environment=LOOPTROOP_CONFIG_DIR=%h/factory/state/looptroop
 Environment=LOOPTROOP_TRUSTED_EXECUTABLE_DIRS=%h/factory/bin/opencode/node_modules/.bin
 Environment=LOOPTROOP_OPENCODE_BASE_URL=http://127.0.0.1:4096
+# Lift Node fetch's 300 s header timeout: slow local models (see scripts/node-no-fetch-timeout.cjs)
+Environment=NODE_OPTIONS=--require=%h/factory/scripts/node-no-fetch-timeout.cjs
 Environment=PATH=%h/factory/venv/bin:%h/factory/bin/opencode/node_modules/.bin:/usr/local/nodejs/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=%h/factory/bin/looptroop/node_modules/.bin/looptroop start --foreground --port 3000
 ExecStop=%h/factory/bin/looptroop/node_modules/.bin/looptroop stop

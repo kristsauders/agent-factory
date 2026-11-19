@@ -93,9 +93,37 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   new ticket → answer the interview → approve PRD and beads → it codes overnight in worktrees → you review the PR.
   Council = `coder` + `reviewer` + `planner`; implementer = `coder`.
 
+## Gotchas found during setup (already handled)
+
+* **5-minute cut-off in LoopTroop.** Node's built-in `fetch` aborts a request that has no response headers after
+  300 s. LoopTroop waits for each model answer in one long request, so local models queued behind model swaps timed out
+  ("OpenCode returned no prompt response … after 5.0m"). `scripts/node-no-fetch-timeout.cjs` is preloaded into
+  LoopTroop (`NODE_OPTIONS` in `looptroop.service`) to lift that limit. LoopTroop's own phase timeouts (1 h, set in
+  its profile) still apply.
+* **Council members run in parallel; the GPUs do not.** llama-swap queues requests for models that cannot be
+  loaded together and swaps between them. Expect each council step to take the sum of the members' times plus
+  10–35 s per swap. If planning feels too slow, drop `planner` from the council (Configuration screen).
+  `coder` + `reviewer` is still a real two-family council.
+* **Ollama is still installed and listening on :11434.** If something loads an Ollama model while the factory runs,
+  both compete for VRAM and a load can fail out-of-memory. Stop it while the factory works overnight if that happens:
+  `sudo systemctl stop ollama`.
+* The `opencode run` CLI without `--attach` sometimes hung at startup here. Use the server instead:
+  `scripts/oc run --attach http://127.0.0.1:4096 --dir <repo> "task"` (needs `OPENCODE_SERVER_PASSWORD`
+  from `private/secrets.env` in the environment).
+
 ## Safety notes
 
 * LoopTroop runs OpenCode **without permission prompts** (its design) as your user. Worktrees protect the repo,
-  not the machine. See "Sandboxing" in the setup notes before running tickets on anything important.
+  not the machine: an agent could read anything your account can read (e.g. `~/openrouter_key`, `~/.ssh`) or
+  break things. Sandboxing options (each needs one `sudo` step):
+  1. **Container (preferred).** Fix Docker first: after a snap refresh, AppArmor blocks the snap `dockerd` from DNS
+     (`apparmor="DENIED" … profile="snap.docker.dockerd" … faddr=127.0.0.53`). This also breaks image pulls and
+     probably the restarting `openclaw` container. Usually fixed by `sudo snap restart docker`. Then OpenCode and
+     LoopTroop can move into a container that only sees `~/factory/repos`.
+  2. **A separate Linux user** `factory` that owns the repos and runs OpenCode and LoopTroop. Your home is mode 750,
+     so it can't read your files.
+  3. Rootless Podman (`sudo apt install podman`), same idea as 1.
+  User-level sandboxing without sudo (systemd `ProtectHome`, bubblewrap) does not work here:
+  `kernel.apparmor_restrict_unprivileged_userns=1`.
 * Agents never push. LoopTroop opens a PR only at its final human-approved step and uses your `gh` login.
 * `private/` holds the passwords (mode 600). Do not commit or share it.
