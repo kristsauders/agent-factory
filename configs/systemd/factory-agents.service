@@ -4,10 +4,11 @@ After=llama-swap.service factory-https.service
 
 [Service]
 ExecStart=%h/factory/container/run.sh
-ExecStop=%h/factory/bin/docker-cli/docker stop -t 30 factory-agents
+ExecStop=%h/factory/bin/docker-cli/docker stop -t 240 factory-agents
 Restart=always
 RestartSec=15
 TimeoutStartSec=120
+TimeoutStopSec=300
 
 [Install]
 WantedBy=default.target

@@ -45,9 +45,15 @@ while True:
         tried.add(st)
         src = {"WAITING_INTERVIEW_APPROVAL": f"/api/tickets/{T}/interview",
                "WAITING_PRD_APPROVAL": f"/api/files/{T}/prd",
-               "WAITING_BEADS_APPROVAL": f"/api/tickets/{T}/beads"}.get(st)
+               "WAITING_BEADS_APPROVAL": f"/api/tickets/{T}/beads",
+               "WAITING_EXECUTION_SETUP_APPROVAL": f"/api/tickets/{T}/execution-setup-plan"}.get(st)
         body = {}
-        if src:
+        if st == "WAITING_BEADS_APPROVAL":
+            import hashlib
+            raw = api("GET", f"/api/tickets/{T}/beads/raw")
+            if isinstance(raw, dict) and "content" in raw:
+                body["expectedContentSha256"] = hashlib.sha256(raw["content"].encode()).hexdigest()
+        elif src:
             sha = api("GET", src).get("contentSha256")
             if sha:
                 body["expectedContentSha256"] = sha

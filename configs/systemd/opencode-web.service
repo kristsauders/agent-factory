@@ -9,6 +9,7 @@ EnvironmentFile=%h/factory/private/secrets.env
 Environment=OPENCODE_CONFIG_DIR=%h/factory/configs/opencode
 Environment=OPENCODE_CONFIG=%h/factory/configs/opencode/opencode.json
 Environment=OPENCODE_DISABLE_AUTOUPDATE=1
+Environment=FACTORY_LLAMA_SWAP_URL=http://127.0.0.1:9292/v1
 # Own config/data/state dirs: your personal ~/.config/opencode and its sessions stay separate from the factory's.
 Environment=XDG_CONFIG_HOME=%h/factory/state/xdg-config
 Environment=XDG_DATA_HOME=%h/factory/state/xdg-data

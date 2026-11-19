@@ -78,8 +78,8 @@ def check_disk(state):
     free = shutil.disk_usage(HOME).free / 1e9
     if free < DISK_MIN_GB and not state.get("disk_stopped"):
         log(f"DISK free {free:.0f} GB < {DISK_MIN_GB:.0f} GB: stopping looptroop.service (no new work). "
-            f"Free space, then: systemctl --user start looptroop")
-        subprocess.run(["systemctl", "--user", "stop", "looptroop.service"])
+            f"Free space, then: systemctl --user start factory-agents")
+        subprocess.run(["systemctl", "--user", "stop", "factory-agents.service", "looptroop.service"])
         state["disk_stopped"] = True
     elif free >= DISK_MIN_GB + 5:
         state.pop("disk_stopped", None)

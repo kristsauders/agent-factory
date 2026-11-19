@@ -3,6 +3,7 @@
 export OPENCODE_CONFIG_DIR="$HOME/factory/configs/opencode"
 export OPENCODE_CONFIG="$HOME/factory/configs/opencode/opencode.json"
 export OPENCODE_DISABLE_AUTOUPDATE=1
+export FACTORY_LLAMA_SWAP_URL="${FACTORY_LLAMA_SWAP_URL:-http://127.0.0.1:9292/v1}"
 # same separate config/data dirs as opencode-web.service, so sessions show up in the web UI too
 export XDG_CONFIG_HOME="$HOME/factory/state/xdg-config" XDG_DATA_HOME="$HOME/factory/state/xdg-data"
 export XDG_STATE_HOME="$HOME/factory/state/xdg-state" XDG_CACHE_HOME="$HOME/factory/state/xdg-cache"

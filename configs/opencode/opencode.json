@@ -13,7 +13,7 @@
       "name": "Local (llama-swap)",
       "npm": "@ai-sdk/openai-compatible",
       "options": {
-        "baseURL": "http://127.0.0.1:9292/v1",
+        "baseURL": "{env:FACTORY_LLAMA_SWAP_URL}",
         "apiKey": "local",
         "timeout": 7200000,
         "headerTimeout": 3600000,

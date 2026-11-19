@@ -1,5 +1,8 @@
 #!/bin/sh
 # Print a one-time LoopTroop sign-in link (open it in the browser you want to use).
+if "$HOME/factory/bin/docker-cli/docker" inspect -f '{{.State.Running}}' factory-agents 2>/dev/null | grep -q true; then
+  exec "$HOME/factory/bin/docker-cli/docker" exec factory-agents looptroop open --print-url
+fi
 export LOOPTROOP_CONFIG_DIR="$HOME/factory/state/looptroop"
 export LOOPTROOP_TRUSTED_EXECUTABLE_DIRS="$HOME/factory/bin/opencode/node_modules/.bin"
 [ -f "$HOME/factory/private/looptroop-remote.env" ] && { set -a; . "$HOME/factory/private/looptroop-remote.env"; set +a; }

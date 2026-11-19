@@ -7,7 +7,8 @@ Everything runs on this machine. Nothing is sent to a cloud model. All configs l
 RTX 3090 (CUDA0) + RTX 2070 SUPER (CUDA1)
    └─ llama.cpp llama-server  (one process per loaded model, started on demand)
         └─ llama-swap  127.0.0.1:9292   one OpenAI-compatible endpoint; the model name picks weights, context and GPUs
-             └─ OpenCode server + web UI  :4096 (password)   agents: build, plan, reviewer, architect, deep-reader…
+             └─ Docker container "factory-agents" (sandbox: sees only ~/factory/repos, configs read-only, its own state)
+                  ├─ OpenCode server + web UI  :4096 (password)   agents: build, plan, reviewer, architect, deep-reader…
                   └─ LoopTroop  127.0.0.1:3000   council planning → beads → Ralph-loop execution in git worktrees
 factory-watchdog.timer: every minute, nudges stalled sessions and stops LoopTroop if the disk runs low
 ```
@@ -15,10 +16,10 @@ factory-watchdog.timer: every minute, nudges stalled sessions and stops LoopTroo
 ## Status and start/stop
 
 ```bash
-systemctl --user status llama-swap opencode-web looptroop factory-watchdog.timer
-systemctl --user restart llama-swap        # also: opencode-web, looptroop
-systemctl --user stop looptroop opencode-web llama-swap   # stop everything (frees the GPUs)
-journalctl --user -u llama-swap -f         # live logs (same for the other services)
+systemctl --user status llama-swap factory-agents factory-https factory-watchdog.timer
+systemctl --user restart llama-swap        # also: factory-agents (OpenCode + LoopTroop container), factory-https
+game-mode on / game-mode off              # pause everything and free the GPUs (for games), then resume
+journalctl --user -u llama-swap -f         # live logs; container: bin/docker-cli/docker logs -f factory-agents
 curl -s 127.0.0.1:9292/running             # which models are loaded right now
 nvidia-smi                                 # VRAM per GPU
 tail -f ~/factory/logs/watchdog.log
@@ -125,3 +126,14 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   `kernel.apparmor_restrict_unprivileged_userns=1`.
 * Agents never push. LoopTroop opens a PR only at its final human-approved step and uses your `gh` login.
 * `private/` holds the passwords (mode 600). Do not commit or share it.
+
+## The sandbox container (factory-agents)
+
+OpenCode and LoopTroop run in the Docker container `factory-agents` (image built from `container/Dockerfile`,
+started by `container/run.sh` via `factory-agents.service`). Inside it, paths mirror the host
+(`/home/krists-auders/factory/...`) but only `repos/` (read-write), `configs/` (read-only) and `state/` exist; the
+rest of your home, `~/.ssh`, keys and `private/` are not visible. It reaches llama-swap via the Docker bridge
+(`172.17.0.1:9292`, served by Caddy). GitHub access uses your `gh` token from `private/container.env`
+(regenerate with `printf 'GH_TOKEN=%s\n' "$(gh auth token)" > ~/factory/private/container.env`).
+Rebuild after changing the Dockerfile: `bin/docker-cli/docker build -t factory-agents:1 container && systemctl --user restart factory-agents`.
+The old native `opencode-web.service` / `looptroop.service` files are kept in `configs/systemd/` but disabled.
