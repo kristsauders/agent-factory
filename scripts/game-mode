@@ -1,0 +1,56 @@
+#!/bin/sh
+# Free the GPUs for gaming, then bring the agent factory back.
+#   game-mode on      pause the factory: stop LoopTroop/OpenCode first (so it doesn't burn retries), then unload all models
+#   game-mode off     start everything again; a ticket that was mid-step may need "Retry" in LoopTroop
+#   game-mode status  what is running and what the GPUs are doing
+set -eu
+UNITS_AGENTS="factory-agents looptroop opencode-web"   # whichever of these exist/are enabled
+active_units() { for u in $UNITS_AGENTS; do systemctl --user is-active --quiet "$u" && echo "$u"; done; true; }
+
+ticket_summary() {
+  [ -x "$HOME/factory/scripts/lt_api.sh" ] || return 0
+  "$HOME/factory/scripts/lt_api.sh" GET /api/tickets 2>/dev/null | python3 -I -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+items = d if isinstance(d, list) else d.get("tickets", [])
+busy = [t for t in items if t.get("status") not in ("DRAFT", "COMPLETED", "CANCELED")]
+for t in busy:
+    print("  ticket", t.get("externalId"), "-", t.get("status"))
+if not busy:
+    print("  no active tickets")
+' 2>/dev/null || true
+}
+
+case "${1:-status}" in
+  on)
+    echo "Active LoopTroop tickets right now:"; ticket_summary
+    echo "(Tickets waiting for your approval or answers lose nothing. One mid-step will need Retry afterwards.)"
+    U=$(active_units)
+    [ -n "$U" ] && systemctl --user stop $U
+    echo "$U" > "$HOME/factory/state/game-mode.units"
+    systemctl --user stop llama-swap
+    sleep 3
+    nvidia-smi --query-gpu=index,name,memory.used --format=csv,noheader
+    echo "Factory paused. GPUs are free. Run 'game-mode off' when you're done."
+    ;;
+  off)
+    systemctl --user start llama-swap
+    U=$(cat "$HOME/factory/state/game-mode.units" 2>/dev/null || true)
+    [ -z "$U" ] && U=$(for u in $UNITS_AGENTS; do systemctl --user is-enabled --quiet "$u" && echo "$u"; done; true)
+    [ -n "$U" ] && systemctl --user start $U
+    rm -f "$HOME/factory/state/game-mode.units"
+    sleep 10
+    echo "Factory running again. Tickets:"; ticket_summary
+    echo "If a ticket shows BLOCKED_ERROR, open it in LoopTroop and press Retry."
+    ;;
+  status)
+    for u in llama-swap $UNITS_AGENTS; do printf '%-16s %s\n' "$u" "$(systemctl --user is-active "$u" 2>/dev/null || true)"; done
+    curl -s 127.0.0.1:9292/running 2>/dev/null | python3 -I -c 'import json,sys; print("models loaded:", [m["model"] for m in json.load(sys.stdin)["running"]] or "none")' 2>/dev/null || echo "models loaded: none (llama-swap stopped)"
+    ticket_summary
+    nvidia-smi --query-gpu=index,name,memory.used,utilization.gpu --format=csv,noheader
+    ;;
+  *) echo "usage: game-mode on|off|status"; exit 1 ;;
+esac
