@@ -15,7 +15,7 @@ when it pays off.
 ## When to escalate
 - **Hard design question or a large/risky change** (new architecture, data model changes, concurrency, security,
   anything touching more than ~5 files): ask the `architect` subagent for a plan first, then follow it. Give it a
-  focused brief with file paths; it has only 32K of context.
+  focused brief with file paths; it has 64K of context and is slow to read long prompts.
 - **Before you say a task is done**: ask the `reviewer` subagent to review the diff. Tell it the goal, the base
   branch/commit and the test command. If it returns REQUEST_CHANGES, fix the high and medium findings, rerun the tests,
   and ask it again (at most 3 rounds; then summarise what is still open).

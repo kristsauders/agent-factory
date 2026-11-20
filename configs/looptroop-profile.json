@@ -1,7 +1,7 @@
 {
   "mainImplementer": "local/coder",
   "mainImplementerVariant": "high",
-  "councilMembers": "[\"local/reviewer\"]",
+  "councilMembers": "[\"local/reviewer\",\"local/bolt\"]",
   "councilMemberVariants": "{\"local/reviewer\": \"xhigh\"}",
   "chatModel": "local/coder",
   "chatModelVariant": "low",

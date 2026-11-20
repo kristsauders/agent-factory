@@ -179,6 +179,26 @@
             "context": 65536,
             "output": 8192
           }
+        },
+        "bolt": {
+          "name": "bolt \u00b7 Nemotron 3.5 Bolt 74B-A9B \u00b7 128K (council / second reviewer)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          }
+        },
+        "mistral4": {
+          "name": "mistral4 \u00b7 Mistral Small 4 119B-A6B Q3 \u00b7 64K (planner / architect)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 65536,
+            "output": 16384
+          }
         }
       }
     }
@@ -188,7 +208,7 @@
       "model": "local/coder"
     },
     "plan": {
-      "model": "local/planner"
+      "model": "local/mistral4"
     },
     "explore": {
       "model": "local/coder",

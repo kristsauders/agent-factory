@@ -54,6 +54,8 @@ then open the `localhost` links on the Mac.
 | `planner` | Qwen3.8-27B Q8_0 | 32K | both | ~20 tok/s | planning, max precision, xhigh reasoning |
 | `reviewer` | Muse Glimmer 30B Q4_K_M + DFlash | 128K | 3090 | ~57–68 tok/s | independent reviewer (different family) |
 | `helper` | Qwen3.5-9B Q4_K_XL | 64K | 2070S | ~56 tok/s | cheap lookups and summaries |
+| `bolt` | Nemotron 3.5 Bolt 74B-A9B (NVIDIA 2-bit 24GB build) + LiLiCorr drafter | 128K | both (85/15) | ~74–82 tok/s | LoopTroop council member (3rd model family) |
+| `mistral4` | Mistral Small 4 119B-A6B Q3_K_XL, experts partly in RAM | 64K | both + RAM | ~20 tok/s, prompt ~170 tok/s, ~60 s load | `architect` and `plan` agents |
 
 Details and raw numbers: `BENCHMARKS.md`. Which models may be loaded together: the `routing.matrix` in
 `configs/llama-swap.yaml` (`reviewer` or `coder-solo` can share the machine with `helper`; the others run alone).
@@ -86,11 +88,13 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
 
 ## Using it
 
+* **Permissions:** inside the sandbox container agents run without prompts (`OPENCODE_PERMISSION` in `container/run.sh`),
+  except `sudo`, `git push` and web search, which are denied. On the host (`scripts/oc`) shell commands still ask.
 * **Interactive:** OpenCode web → open a project folder under `~/factory/repos` → talk to `build` (or `plan`).
   `build` asks `architect` before big changes and `reviewer` before finishing (see `configs/opencode/AGENTS.md`).
 * **Long unattended work:** LoopTroop → Add Project (a repo under `~/factory/repos` with a GitHub `origin`) →
   new ticket → answer the interview → approve PRD and beads → it codes overnight in worktrees → you review the PR.
-  Council = `coder` + `reviewer` + `planner`; implementer = `coder`.
+  Council = `coder` (Qwen) + `reviewer` (Muse Glimmer) + `bolt` (Nemotron), quorum 2; implementer = `coder`.
 
 ## Gotchas found during setup (already handled)
 

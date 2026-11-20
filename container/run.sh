@@ -25,6 +25,7 @@ exec "$D" run --rm --name factory-agents --init \
   -e GH_CONFIG_DIR="$F/state/gh" -e npm_config_cache=/tmp/npm \
   -e OPENCODE_CONFIG_DIR="$F/configs/opencode" -e OPENCODE_CONFIG="$F/configs/opencode/opencode.json" \
   -e OPENCODE_DISABLE_AUTOUPDATE=1 \
+  -e 'OPENCODE_PERMISSION={"*":"allow","edit":"allow","read":"allow","external_directory":"allow","webfetch":"allow","websearch":"deny","doom_loop":"allow","bash":{"*":"allow","sudo *":"deny","git push*":"deny","rm -rf /*":"deny"}}' \
   -e FACTORY_LLAMA_SWAP_URL=http://172.17.0.1:9292/v1 \
   -e LOOPTROOP_CONFIG_DIR="$F/state/looptroop" \
   -e LOOPTROOP_OPENCODE_BASE_URL=http://127.0.0.1:4096 \

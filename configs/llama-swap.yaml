@@ -110,10 +110,10 @@ models:
     ttl: ${idle}
     capabilities: { tools: true, context: 65536 }
 
-  # --- evaluation candidates (Nov 2026) ---
+  # --- added Nov 2026 after evaluation (BENCHMARKS.md, bench/review-eval.jsonl) ---
   # NVIDIA Nemotron 3.5 Bolt 74B-A9B (24GB 2-bit build) + LiLiCorr drafter, mostly on the 3090. ~74-82 tok/s.
   "bolt":
-    name: "Nemotron 3.5 Bolt 74B-A9B · 128K · candidate reviewer/council"
+    name: "Nemotron 3.5 Bolt 74B-A9B · 128K · council member / second reviewer"
     cmd: |
       ${server} -m ${models}/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf
       -md ${models}/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr.gguf
@@ -124,7 +124,7 @@ models:
 
   # Mistral Small 4 119B-A6B Q3_K_XL, experts partly in system RAM (auto-fit). ~20 tok/s, prompt ~170 tok/s.
   "mistral4":
-    name: "Mistral Small 4 119B-A6B Q3 · 64K · candidate planner"
+    name: "Mistral Small 4 119B-A6B Q3 · 64K · planner / architect"
     cmd: |
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
