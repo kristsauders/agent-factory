@@ -110,6 +110,30 @@ models:
     ttl: ${idle}
     capabilities: { tools: true, context: 65536 }
 
+  # --- evaluation candidates (Nov 2026) ---
+  # NVIDIA Nemotron 3.5 Bolt 74B-A9B (24GB 2-bit build) + LiLiCorr drafter, mostly on the 3090. ~74-82 tok/s.
+  "bolt":
+    name: "Nemotron 3.5 Bolt 74B-A9B · 128K · candidate reviewer/council"
+    cmd: |
+      ${server} -m ${models}/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf
+      -md ${models}/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr.gguf
+      -ngld 99 --spec-type draft-lilicorr -c 131072 --device CUDA0,CUDA1 -ts 85,15
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    capabilities: { tools: true, context: 131072 }
+
+  # Mistral Small 4 119B-A6B Q3_K_XL, experts partly in system RAM (auto-fit). ~20 tok/s, prompt ~170 tok/s.
+  "mistral4":
+    name: "Mistral Small 4 119B-A6B Q3 · 64K · candidate planner"
+    cmd: |
+      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
+      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
+      -m ${models}/Mistral-Small-4-119B-2603-GGUF/Mistral-Small-4-119B-2603-UD-Q3_K_XL-00001-of-00003.gguf
+      -c 65536 --device CUDA0,CUDA1 --fit on --fit-target 1024,512
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    capabilities: { tools: true, context: 65536 }
+
 routing:
   router:
     use: matrix
@@ -122,6 +146,8 @@ routing:
           coder_alone: "coder"
           long_alone: "coder-long"
           planner_alone: "planner"
+          bolt_alone: "bolt"
+          mistral4_alone: "mistral4"
         evict_costs:
           helper: 1
           coder: 3
