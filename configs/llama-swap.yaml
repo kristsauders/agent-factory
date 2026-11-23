@@ -124,7 +124,7 @@ models:
 
   # Mistral Small 4 119B-A6B Q3_K_XL, experts partly in system RAM (auto-fit). ~20 tok/s, prompt ~170 tok/s.
   "mistral4":
-    name: "Mistral Small 4 119B-A6B Q3 · 64K · planner / architect"
+    name: "Mistral Small 4 119B-A6B Q3 · 64K · retired"
     cmd: |
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
@@ -137,7 +137,7 @@ models:
   # --- candidates under test, Nov 23 2026 (scripts/agentic_eval.py, bench/agentic-eval.jsonl) ---
   # Ornith-1.5-35B-A3B Q6_K (Qwen3.5-based MoE, ~3B active), both GPUs (auto-fit; a fixed -ts 78,22 ran out of memory on the 3090), 128K.
   "ornith35":
-    name: "Ornith-1.5 35B-A3B Q6_K · 128K · candidate"
+    name: "Ornith-1.5 35B-A3B Q6_K · 128K · council member"
     cmd: |
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
@@ -150,7 +150,7 @@ models:
 
   # OpenAI gpt-oss-120b MXFP4 (117B MoE, ~5B active), experts partly in system RAM (auto-fit), 128K.
   "gptoss":
-    name: "gpt-oss-120b MXFP4 · 128K · candidate"
+    name: "gpt-oss-120b MXFP4 · 128K · council member"
     cmd: |
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
@@ -189,7 +189,7 @@ models:
 
   # Ornith-1.5-122B UD-Q2_K_XL (Qwen3.5-based MoE), experts partly in system RAM (auto-fit), 64K.
   "ornith122":
-    name: "Ornith-1.5 122B UD-Q2_K_XL · 64K · candidate"
+    name: "Ornith-1.5 122B UD-Q2_K_XL · 64K · planner / architect"
     cmd: |
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui

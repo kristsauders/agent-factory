@@ -191,7 +191,7 @@
           }
         },
         "mistral4": {
-          "name": "mistral4 · Mistral Small 4 119B-A6B Q3 · 64K (planner / architect)",
+          "name": "mistral4 · Mistral Small 4 119B-A6B Q3 · 64K (retired: 26/31 on Nov 23 eval)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -201,7 +201,7 @@
           }
         },
         "ornith35": {
-          "name": "ornith35 · Ornith-1.5 35B-A3B Q6_K · 128K (candidate)",
+          "name": "ornith35 · Ornith-1.5 35B-A3B Q6_K · 128K (council member)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -233,7 +233,7 @@
           }
         },
         "gptoss": {
-          "name": "gptoss · gpt-oss-120b MXFP4 · 128K (candidate)",
+          "name": "gptoss · gpt-oss-120b MXFP4 · 128K (council member)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -260,7 +260,7 @@
           }
         },
         "ornith122": {
-          "name": "ornith122 · Ornith-1.5 122B Q2_K_XL · 64K (candidate)",
+          "name": "ornith122 · Ornith-1.5 122B UD-Q2_K_XL · 64K (planner / architect)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -326,7 +326,7 @@
       "model": "local/coder"
     },
     "plan": {
-      "model": "local/mistral4"
+      "model": "local/ornith122"
     },
     "explore": {
       "model": "local/coder",

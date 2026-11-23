@@ -1,7 +1,7 @@
 ---
-description: Senior planner (Mistral Small 4, a different model family from the worker; 64K context). Ask it hard design questions, or for a step-by-step plan before a large or risky change. Give it a focused brief and the relevant file paths.
+description: Senior planner (Ornith-1.5 122B, a larger and more thorough model than the worker; 64K context). Ask it hard design questions, or for a step-by-step plan before a large or risky change. Give it a focused brief and the relevant file paths.
 mode: subagent
-model: local/mistral4
+model: local/ornith122
 permission:
   edit: deny
   webfetch: deny

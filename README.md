@@ -55,7 +55,11 @@ then open the `localhost` links on the Mac.
 | `reviewer` | Muse Glimmer 30B Q4_K_M + DFlash | 128K | 3090 | ~57–68 tok/s | independent reviewer (different family) |
 | `helper` | Qwen3.5-9B Q4_K_XL | 64K | 2070S | ~56 tok/s | cheap lookups and summaries |
 | `bolt` | Nemotron 3.5 Bolt 74B-A9B (NVIDIA 2-bit 24GB build) + LiLiCorr drafter | 128K | both (85/15) | ~74–82 tok/s | LoopTroop council member (3rd model family) |
-| `mistral4` | Mistral Small 4 119B-A6B Q3_K_XL, experts partly in RAM | 64K | both + RAM | ~20 tok/s, prompt ~170 tok/s, ~60 s load | `architect` and `plan` agents |
+| `ornith35` | Ornith-1.5 35B-A3B Q6_K (Qwen3.5-based MoE) | 128K | both (auto-fit) | ~104 tok/s, prompt ~2160 tok/s @9K | LoopTroop council member (fastest perfect scorer, Nov 23) |
+| `gptoss` | OpenAI gpt-oss-120b MXFP4, experts partly in RAM | 128K | both + RAM | slow: ledger task 16 min, review 13 min | LoopTroop council member (4th model family) |
+| `ornith122` | Ornith-1.5 122B UD-Q2_K_XL, experts partly in RAM | 64K | both + RAM | ledger task 20 min, review 6 min | `architect` and `plan` agents |
+| `mistral4` | Mistral Small 4 119B-A6B Q3_K_XL, experts partly in RAM | 64K | both + RAM | ~20 tok/s | retired Nov 23 (26/31 on the ledger task; others 31/31) |
+| `inkling` | Inkling 2 Mini Q8_K_XL (looped MoE), llama.cpp b12651 | 32K | both | ~15 tok/s, prompt ~280 tok/s: too slow for now | candidate; recheck when llama.cpp optimizes looped models |
 
 Details and raw numbers: `BENCHMARKS.md`. Which models may be loaded together: the `routing.matrix` in
 `configs/llama-swap.yaml` (`reviewer` or `coder-solo` can share the machine with `helper`; the others run alone).
@@ -94,7 +98,9 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   `build` asks `architect` before big changes and `reviewer` before finishing (see `configs/opencode/AGENTS.md`).
 * **Long unattended work:** LoopTroop → Add Project (a repo under `~/factory/repos` with a GitHub `origin`) →
   new ticket → answer the interview → approve PRD and beads → it codes overnight in worktrees → you review the PR.
-  Council = `coder` (Qwen) + `reviewer` (Muse Glimmer) + `bolt` (Nemotron), quorum 2; implementer = `coder`.
+  Council = `coder` (Qwen) + `ornith35` (Ornith) + `reviewer` (Muse Glimmer) + `bolt` (Nemotron) + `gptoss` (OpenAI),
+  quorum 3; implementer = `coder` (LoopTroop always includes the implementer in the council).
+  Model comparison: `bench/agentic-eval.jsonl` (`scripts/agentic_eval.py`, ledger task) and `bench/review-eval.jsonl`.
 
 ## Gotchas found during setup (already handled)
 
@@ -105,8 +111,8 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   its profile) still apply.
 * **Council members run in parallel; the GPUs do not.** llama-swap queues requests for models that cannot be
   loaded together and swaps between them. Expect each council step to take the sum of the members' times plus
-  10–35 s per swap. If planning feels too slow, drop `planner` from the council (Configuration screen).
-  `coder` + `reviewer` is still a real two-family council.
+  10–35 s per swap. If planning feels too slow, drop `gptoss` first (slowest member, ~13 min per review-sized
+  answer), then `bolt` (Configuration screen). `coder` + `reviewer` is still a real two-family council.
 * **Ollama is still installed and listening on :11434.** If something loads an Ollama model while the factory runs,
   both compete for VRAM and a load can fail out-of-memory. Stop it while the factory works overnight if that happens:
   `sudo systemctl stop ollama`.
