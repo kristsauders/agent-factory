@@ -4,7 +4,7 @@
 set -eu
 F="$HOME/factory"
 D="$F/bin/docker-cli/docker"
-mkdir -p "$F/state/gh"
+mkdir -p "$F/state/gh" "$F/state/azure"
 "$D" rm -f factory-agents >/dev/null 2>&1 || true
 ENVFILES="--env-file $F/private/secrets.env --env-file $F/private/looptroop-remote.env"
 [ -f "$F/private/container.env" ] && ENVFILES="$ENVFILES --env-file $F/private/container.env"
@@ -18,10 +18,12 @@ exec "$D" run --rm --name factory-agents --init \
   -v "$F/state/xdg-state:$F/state/xdg-state" \
   -v "$F/state/xdg-cache:$F/state/xdg-cache" \
   -v "$F/state/gh:$F/state/gh" \
+  -v "$F/state/azure:$F/state/azure" \
   $ENVFILES \
   -e HOME="$HOME" \
   -e XDG_CONFIG_HOME="$F/state/xdg-config" -e XDG_DATA_HOME="$F/state/xdg-data" \
   -e XDG_STATE_HOME="$F/state/xdg-state" -e XDG_CACHE_HOME="$F/state/xdg-cache" \
+  -e AZURE_CONFIG_DIR="$F/state/azure" -e AZURE_CORE_COLLECT_TELEMETRY=no \
   -e GH_CONFIG_DIR="$F/state/gh" -e npm_config_cache=/tmp/npm \
   -e OPENCODE_CONFIG_DIR="$F/configs/opencode" -e OPENCODE_CONFIG="$F/configs/opencode/opencode.json" \
   -e OPENCODE_DISABLE_AUTOUPDATE=1 \
