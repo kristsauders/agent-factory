@@ -135,12 +135,14 @@ models:
     capabilities: { tools: true, context: 65536 }
 
   # --- candidates under test, Nov 23 2026 (scripts/agentic_eval.py, bench/agentic-eval.jsonl) ---
-  # Ornith-1.5-35B-A3B Q6_K (Qwen3.5-based MoE, ~3B active), both GPUs, 128K.
+  # Ornith-1.5-35B-A3B Q6_K (Qwen3.5-based MoE, ~3B active), both GPUs (auto-fit; a fixed -ts 78,22 ran out of memory on the 3090), 128K.
   "ornith35":
     name: "Ornith-1.5 35B-A3B Q6_K · 128K · candidate"
     cmd: |
-      ${server} -m ${models}/Ornith-1.5-35B-A3B-GGUF/Ornith-1.5-35B-Q6_K.gguf
-      -c 131072 --device CUDA0,CUDA1 -ts 78,22 ${kv8} ${qwen_thinking}
+      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
+      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
+      -m ${models}/Ornith-1.5-35B-A3B-GGUF/Ornith-1.5-35B-Q6_K.gguf
+      -c 131072 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${kv8} ${qwen_thinking}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters: *qwen_effort
@@ -163,6 +165,27 @@ models:
         "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
         "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
     capabilities: { tools: true, context: 131072 }
+
+  # Thinking Machines Inkling 2 Mini UD-Q8_K_XL (looped MoE, 26B / ~3.4B active), all on GPU, 32K.
+  # Nov 23: llama.cpp's looped support is new and slow here (12K prompt: 284 pp/s, 15 tok/s vs Ornith-35B 2164 / 104).
+  # Its compute buffer grows with context: 128K needs ~11 GB extra on the 3090, and --fit spills experts to CPU (4-8 tok/s).
+  # Needs llama.cpp >= b12651 for the looped architecture, so it uses that build, not `current`.
+  "inkling":
+    name: "Inkling 2 Mini Q8_K_XL · 32K · candidate (slow on llama.cpp b12651)"
+    cmd: |
+      ${env.HOME}/factory/bin/llama.cpp/llama-b12651/llama-server
+      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
+      -m ${models}/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q8_K_XL.gguf
+      -c 32768 -ngl 99 --device CUDA0,CUDA1 -ts 72,28 -ub 256 ${kv8}
+      --temp 1.0 --chat-template-kwargs '{"reasoning_effort":"high"}'
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b12651"]
+    ttl: ${idle}
+    filters:
+      setParamsByID:
+        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_effort: low } }
+        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
+        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
+    capabilities: { tools: true, context: 32768 }
 
   # Ornith-1.5-122B UD-Q2_K_XL (Qwen3.5-based MoE), experts partly in system RAM (auto-fit), 64K.
   "ornith122":
@@ -194,6 +217,7 @@ routing:
           ornith35_alone: "ornith35"
           gptoss_alone: "gptoss"
           ornith122_alone: "ornith122"
+          inkling_alone: "inkling"
         evict_costs:
           helper: 1
           coder: 3

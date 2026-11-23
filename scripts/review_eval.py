@@ -11,12 +11,12 @@ Results are appended to ~/factory/bench/review-eval.jsonl.
 import json, re, subprocess, sys, time, urllib.request
 
 REPO = "/home/krists-auders/factory/repos/demo-inventory-lt"
-good = subprocess.run(["git", "-C", REPO, "show", "origin/DEMO-1:inventory/csv_io.py"], capture_output=True, text=True, check=True).stdout
+good = subprocess.run(["git", "-C", REPO, "show", "DEMO-1:inventory/csv_io.py"], capture_output=True, text=True, check=True).stdout
 bad = good.replace("if value < 0:", "if value <= 0:")
 bad = bad.replace("line_no = reader.line_num", "line_no = reader.line_num - 1")
 bad = re.sub(r"\n\s+if sku in seen_skus:\n\s+raise ValueError\(f\"line \{line_no\}: duplicate sku \{sku!r\}\"\)\n\s+seen_skus.add\(sku\)", "", bad)
 assert bad.count("<= 0") == 1 and "line_num - 1" in bad and "duplicate sku" not in bad, "bug injection failed"
-store = subprocess.run(["git", "-C", REPO, "show", "origin/DEMO-1:inventory/store.py"], capture_output=True, text=True, check=True).stdout
+store = subprocess.run(["git", "-C", REPO, "show", "DEMO-1:inventory/store.py"], capture_output=True, text=True, check=True).stdout
 
 REQ = """Requirements (ticket DEMO-1):
 - inventory/csv_io.py with export_csv(store, path) and import_csv(path) -> Store. Columns: sku,name,quantity,unit_price_cents with a header row.
