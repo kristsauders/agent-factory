@@ -21,7 +21,7 @@
       },
       "models": {
         "coder": {
-          "name": "coder \u00b7 Qwen3.8-27B Q6_K \u00b7 128K (both GPUs)",
+          "name": "coder · Qwen3.8-27B Q6_K · 128K (both GPUs)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -53,7 +53,7 @@
           }
         },
         "coder-solo": {
-          "name": "coder-solo \u00b7 Qwen3.8-27B Q4_K_XL \u00b7 96K (3090 only)",
+          "name": "coder-solo · Qwen3.8-27B Q4_K_XL · 96K (3090 only)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -85,7 +85,7 @@
           }
         },
         "coder-long": {
-          "name": "coder-long \u00b7 Qwen3.8-27B Q4_K_XL \u00b7 262K (both GPUs)",
+          "name": "coder-long · Qwen3.8-27B Q4_K_XL · 262K (both GPUs)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -112,7 +112,7 @@
           }
         },
         "planner": {
-          "name": "planner \u00b7 Qwen3.8-27B Q8_0 \u00b7 32K (both GPUs)",
+          "name": "planner · Qwen3.8-27B Q8_0 · 32K (both GPUs)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -139,7 +139,7 @@
           }
         },
         "reviewer": {
-          "name": "reviewer \u00b7 Muse Glimmer 30B Q4_K_M \u00b7 128K (3090)",
+          "name": "reviewer · Muse Glimmer 30B Q4_K_M · 128K (3090)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -171,7 +171,7 @@
           }
         },
         "helper": {
-          "name": "helper \u00b7 Qwen3.5-9B Q4_K_XL \u00b7 64K (2070 SUPER)",
+          "name": "helper · Qwen3.5-9B Q4_K_XL · 64K (2070 SUPER)",
           "reasoning": false,
           "tool_call": true,
           "temperature": true,
@@ -181,7 +181,7 @@
           }
         },
         "bolt": {
-          "name": "bolt \u00b7 Nemotron 3.5 Bolt 74B-A9B \u00b7 128K (council / second reviewer)",
+          "name": "bolt · Nemotron 3.5 Bolt 74B-A9B · 128K (council / second reviewer)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -191,13 +191,104 @@
           }
         },
         "mistral4": {
-          "name": "mistral4 \u00b7 Mistral Small 4 119B-A6B Q3 \u00b7 64K (planner / architect)",
+          "name": "mistral4 · Mistral Small 4 119B-A6B Q3 · 64K (planner / architect)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
           "limit": {
             "context": 65536,
             "output": 16384
+          }
+        },
+        "ornith35": {
+          "name": "ornith35 · Ornith-1.5 35B-A3B Q6_K · 128K (candidate)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
+          "variants": {
+            "low": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "low"
+              }
+            },
+            "medium": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "medium"
+              }
+            },
+            "high": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "high"
+              }
+            },
+            "xhigh": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "xhigh"
+              }
+            }
+          }
+        },
+        "gptoss": {
+          "name": "gptoss · gpt-oss-120b MXFP4 · 128K (candidate)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
+          "variants": {
+            "low": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "low"
+              }
+            },
+            "medium": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "medium"
+              }
+            },
+            "high": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "high"
+              }
+            }
+          }
+        },
+        "ornith122": {
+          "name": "ornith122 · Ornith-1.5 122B Q2_K_XL · 64K (candidate)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 65536,
+            "output": 16384
+          },
+          "variants": {
+            "low": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "low"
+              }
+            },
+            "medium": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "medium"
+              }
+            },
+            "high": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "high"
+              }
+            },
+            "xhigh": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "xhigh"
+              }
+            }
           }
         }
       }

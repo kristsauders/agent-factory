@@ -134,6 +134,49 @@ models:
     ttl: ${idle}
     capabilities: { tools: true, context: 65536 }
 
+  # --- candidates under test, Nov 23 2026 (scripts/agentic_eval.py, bench/agentic-eval.jsonl) ---
+  # Ornith-1.5-35B-A3B Q6_K (Qwen3.5-based MoE, ~3B active), both GPUs, 128K.
+  "ornith35":
+    name: "Ornith-1.5 35B-A3B Q6_K · 128K · candidate"
+    cmd: |
+      ${server} -m ${models}/Ornith-1.5-35B-A3B-GGUF/Ornith-1.5-35B-Q6_K.gguf
+      -c 131072 --device CUDA0,CUDA1 -ts 78,22 ${kv8} ${qwen_thinking}
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    filters: *qwen_effort
+    capabilities: { tools: true, context: 131072 }
+
+  # OpenAI gpt-oss-120b MXFP4 (117B MoE, ~5B active), experts partly in system RAM (auto-fit), 128K.
+  "gptoss":
+    name: "gpt-oss-120b MXFP4 · 128K · candidate"
+    cmd: |
+      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
+      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
+      -m ${models}/gpt-oss-120b-GGUF/gpt-oss-120b-MXFP4.gguf
+      -c 131072 --device CUDA0,CUDA1 --fit on --fit-target 1024,512
+      --temp 1.0 --top-p 1.0 --top-k 0 --chat-template-kwargs '{"reasoning_effort":"high"}'
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    filters:
+      setParamsByID:
+        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_effort: low } }
+        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
+        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
+    capabilities: { tools: true, context: 131072 }
+
+  # Ornith-1.5-122B UD-Q2_K_XL (Qwen3.5-based MoE), experts partly in system RAM (auto-fit), 64K.
+  "ornith122":
+    name: "Ornith-1.5 122B UD-Q2_K_XL · 64K · candidate"
+    cmd: |
+      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
+      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
+      -m ${models}/Ornith-1.5-122B-GGUF/Ornith-1.5-122B-UD-Q2_K_XL.gguf
+      -c 65536 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${kv8} ${qwen_thinking}
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
+    ttl: ${idle}
+    filters: *qwen_effort
+    capabilities: { tools: true, context: 65536 }
+
 routing:
   router:
     use: matrix
@@ -148,6 +191,9 @@ routing:
           planner_alone: "planner"
           bolt_alone: "bolt"
           mistral4_alone: "mistral4"
+          ornith35_alone: "ornith35"
+          gptoss_alone: "gptoss"
+          ornith122_alone: "ornith122"
         evict_costs:
           helper: 1
           coder: 3
