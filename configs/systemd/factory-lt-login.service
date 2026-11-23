@@ -1,0 +1,11 @@
+[Unit]
+Description=Permanent LoopTroop sign-in address (https://192.168.202.132:8443/login via Caddy, 127.0.0.1:8099)
+After=factory-agents.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/factory/scripts/lt-login-helper.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

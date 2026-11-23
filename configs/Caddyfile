@@ -11,7 +11,17 @@
 
 https://192.168.202.132:8443 {
 	tls internal
-	reverse_proxy 127.0.0.1:3000
+	# Bookmarkable sign-in: password-protected, mints a fresh one-time LoopTroop link and redirects to it
+	# (scripts/lt-login-helper.py). Survives LoopTroop restarts and its 12-hour session expiry.
+	handle /login {
+		basic_auth {
+			opencode {env.LLAMASWAP_UI_HASH}
+		}
+		reverse_proxy 127.0.0.1:8099
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
 }
 
 https://192.168.202.132:9443 {

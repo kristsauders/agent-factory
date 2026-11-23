@@ -34,7 +34,7 @@ so the GPUs are free again for games. To free them right away: `curl -s -X POST 
 | What | Address (home LAN or VPN) | Login |
 |---|---|---|
 | OpenCode web: chat with agents, watch every session | http://192.168.202.132:4096 | user `opencode`, password in `private/secrets.env` |
-| LoopTroop: tickets, council, beads | https://192.168.202.132:8443 | one-time sign-in link per browser: `scripts/lt-link` |
+| LoopTroop: tickets, council, beads | https://192.168.202.132:8443 | bookmark https://192.168.202.132:8443/login (OpenCode user/password; signs you in even after restarts). Or a one-time link: `scripts/lt-link` |
 | llama-swap: loaded models, logs, live activity | https://192.168.202.132:9443/ui | same user/password as OpenCode web |
 
 The two HTTPS addresses use a self-signed certificate from Caddy (`factory-https.service`, `configs/Caddyfile`):
