@@ -137,7 +137,7 @@ models:
   # --- candidates under test, Nov 23 2026 (scripts/agentic_eval.py, bench/agentic-eval.jsonl) ---
   # Ornith-1.5-35B-A3B Q6_K (Qwen3.5-based MoE, ~3B active), both GPUs (auto-fit; a fixed -ts 78,22 ran out of memory on the 3090), 128K.
   "ornith35":
-    name: "Ornith-1.5 35B-A3B Q6_K · 128K · council member"
+    name: "Ornith-1.5 35B-A3B Q6_K · 128K · main implementer"
     cmd: |
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui

@@ -201,7 +201,7 @@
           }
         },
         "ornith35": {
-          "name": "ornith35 · Ornith-1.5 35B-A3B Q6_K · 128K (council member)",
+          "name": "ornith35 · Ornith-1.5 35B-A3B Q6_K · 128K (main implementer)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -323,7 +323,7 @@
   },
   "agent": {
     "build": {
-      "model": "local/coder"
+      "model": "local/ornith35"
     },
     "plan": {
       "model": "local/ornith122"

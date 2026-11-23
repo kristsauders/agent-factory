@@ -48,14 +48,14 @@ then open the `localhost` links on the Mac.
 
 | Name | Weights | Context | GPUs | Speed (measured) | Use |
 |---|---|---|---|---|---|
-| `coder` | Qwen3.8-27B Q6_K + MTP | 128K | both | ~44 tok/s @8K, ~29 @100K | default worker |
+| `coder` | Qwen3.8-27B Q6_K + MTP | 128K | both | ~44 tok/s @8K, ~29 @100K | council member, LoopTroop chat; former implementer |
 | `coder-solo` | Qwen3.8-27B Q4_K_XL + MTP | 96K | 3090 | ~47 tok/s | worker that leaves the 2070S free for `helper` |
 | `coder-long` | Qwen3.8-27B Q4_K_XL + MTP | 262K | both (nearly full) | ~50 @8K, ~25 @200K | only for huge contexts |
 | `planner` | Qwen3.8-27B Q8_0 | 32K | both | ~20 tok/s | planning, max precision, xhigh reasoning |
 | `reviewer` | Muse Glimmer 30B Q4_K_M + DFlash | 128K | 3090 | ~57–68 tok/s | independent reviewer (different family) |
 | `helper` | Qwen3.5-9B Q4_K_XL | 64K | 2070S | ~56 tok/s | cheap lookups and summaries |
 | `bolt` | Nemotron 3.5 Bolt 74B-A9B (NVIDIA 2-bit 24GB build) + LiLiCorr drafter | 128K | both (85/15) | ~74–82 tok/s | LoopTroop council member (3rd model family) |
-| `ornith35` | Ornith-1.5 35B-A3B Q6_K (Qwen3.5-based MoE) | 128K | both (auto-fit) | ~104 tok/s, prompt ~2160 tok/s @9K | LoopTroop council member (fastest perfect scorer, Nov 23) |
+| `ornith35` | Ornith-1.5 35B-A3B Q6_K (Qwen3.5-based MoE) | 128K | both (auto-fit) | ~104 tok/s, prompt ~2160 tok/s @9K | **main implementer** (LoopTroop + OpenCode `build`) since Nov 23 |
 | `gptoss` | OpenAI gpt-oss-120b MXFP4, experts partly in RAM | 128K | both + RAM | slow: ledger task 16 min, review 13 min | LoopTroop council member (4th model family) |
 | `ornith122` | Ornith-1.5 122B UD-Q2_K_XL, experts partly in RAM | 64K | both + RAM | ledger task 20 min, review 6 min | `architect` and `plan` agents |
 | `mistral4` | Mistral Small 4 119B-A6B Q3_K_XL, experts partly in RAM | 64K | both + RAM | ~20 tok/s | retired Nov 23 (26/31 on the ledger task; others 31/31) |
@@ -99,8 +99,10 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
 * **Long unattended work:** LoopTroop → Add Project (a repo under `~/factory/repos` with a GitHub `origin`) →
   new ticket → answer the interview → approve PRD and beads → it codes overnight in worktrees → you review the PR.
   Council = `coder` (Qwen) + `ornith35` (Ornith) + `reviewer` (Muse Glimmer) + `bolt` (Nemotron) + `gptoss` (OpenAI),
-  quorum 3; implementer = `coder` (LoopTroop always includes the implementer in the council).
-  Model comparison: `bench/agentic-eval.jsonl` (`scripts/agentic_eval.py`, ledger task) and `bench/review-eval.jsonl`.
+  quorum 3; implementer = `ornith35` (LoopTroop always includes the implementer in the council).
+  Why: Nov 23 implementer runs (ledger, tasksched, logstats; 5 each) — both models scored 100% on every hidden test,
+  `ornith35` took 33.6 min total vs 74.5 min for `coder`; `coder` writes somewhat more of its own tests.
+  Model comparison: `bench/agentic-eval.jsonl` (`scripts/agentic_eval.py`; tasks ledger, tasksched, logstats in `evals/`) and `bench/review-eval.jsonl`.
 
 ## Gotchas found during setup (already handled)
 
