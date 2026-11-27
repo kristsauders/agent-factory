@@ -40,6 +40,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", default="ledger")
     ap.add_argument("--timeout", type=int, default=3600)
+    ap.add_argument("--archive", action="store_true", help="move the work dir to ~/factory/eval-archive afterwards")
     ap.add_argument("models", nargs="+")
     a = ap.parse_args()
     task_dir = f"{F}/evals/{a.task}"
@@ -89,6 +90,13 @@ def main():
                "commits": int(commits or 0), "uncommitted_changes": dirty, "tool_calls": calls, "tokens": tokens,
                "session": sid, "work": work}
         os.makedirs(f"{F}/bench", exist_ok=True)
+        if a.archive:  # move the finished work dir out of the agents' reach so later models cannot copy it
+            os.makedirs(f"{F}/eval-archive", exist_ok=True)
+            dest = f"{F}/eval-archive/{os.path.basename(work)}"
+            shutil.move(work, dest)
+            if os.path.exists(f"{work}.log"):
+                shutil.move(f"{work}.log", f"{dest}.log")
+            res["work"] = dest
         open(f"{F}/bench/agentic-eval.jsonl", "a").write(json.dumps(res) + "\n")
         print(f"{model:14} hidden {hid[0]}/{hidden_total}  own: {vis[2]}  {secs}s  calls {calls}  "
               f"out {tokens['output']} tok  commits {commits}  {status}", flush=True)

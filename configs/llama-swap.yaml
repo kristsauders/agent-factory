@@ -187,6 +187,47 @@ models:
         "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
     capabilities: { tools: true, context: 32768 }
 
+  # Strata engine (github.com/Niko1221/Strata), installed Nov 27 as an experiment beside llama.cpp. Not benchmarked yet.
+  # Strata's own CLI is ~/.local/bin/strata; settings come from its saved launch profile (strata launch --preset inkling).
+  # RTX 3090 only (2070S off). Smoke test: ~71 tok/s plain decode vs ~15 for "inkling" above. Effort: Strata's default
+  # is low; ":medium" / ":high" / ":xhigh" set it per request.
+  "strata-inkling":
+    name: "Inkling 2 Mini SQ-20 on Strata · 64K · 3090 only · experiment"
+    cmd: ${env.HOME}/.local/bin/strata serve --profile launch-inkling --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    checkEndpoint: /v1/models
+    ttl: ${idle}
+    filters: &strata_effort
+      setParamsByID:
+        "${MODEL_ID}:low":    { reasoning_effort: low }
+        "${MODEL_ID}:medium": { reasoning_effort: medium }
+        "${MODEL_ID}:high":   { reasoning_effort: high }
+        "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
+    capabilities: { tools: true, context: 65536 }
+
+  # Qwen3.8-Flash-Next (125B MoE) IQ3_XXS on Strata, DFlash2 drafter, 64K. Experts in RAM (~43 GB) + RTX 3090 (2070S
+  # off). Downloaded Nov 27; NOT load-tested yet (GPU was kept free). Candidate for the slow big-model slots.
+  "strata-flashnext":
+    name: "Qwen3.8-Flash-Next IQ3_XXS on Strata · 64K · 3090 + RAM · experiment (untested)"
+    cmd: ${env.HOME}/.local/bin/strata serve --profile launch-flashnext --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    checkEndpoint: /v1/models
+    ttl: ${idle}
+    filters: *strata_effort
+    capabilities: { tools: true, context: 65536 }
+
+  # Tencent Hy4-Flash SQ-64 on Strata (own engine strata-hy4), DFly2 drafter, 128K. Experts: 44 GB in RAM + 11.7 GB on
+  # the 3090 (2070S off); the 68 GB Engram table is read from the SSD. Uses most of the 64 GB RAM while loaded.
+  # Downloaded Nov 27 with `strata install --no-start`, so it uses setup's run config, not a launch profile.
+  # NOT load-tested yet (GPU was kept free).
+  "strata-hy4":
+    name: "Tencent Hy4-Flash SQ-64 on Strata · 128K · 3090 + RAM + SSD · experiment (untested)"
+    cmd: >-
+      ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-hy4-flash-sq-64.json
+      --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    checkEndpoint: /v1/models
+    ttl: ${idle}
+    filters: *strata_effort
+    capabilities: { tools: true, context: 131072 }
+
   # Ornith-1.5-122B UD-Q2_K_XL (Qwen3.5-based MoE), experts partly in system RAM (auto-fit), 64K.
   "ornith122":
     name: "Ornith-1.5 122B UD-Q2_K_XL · 64K · planner / architect"
@@ -218,6 +259,9 @@ routing:
           gptoss_alone: "gptoss"
           ornith122_alone: "ornith122"
           inkling_alone: "inkling"
+          strata_inkling_alone: "strata-inkling"
+          strata_flashnext_alone: "strata-flashnext"
+          strata_hy4_alone: "strata-hy4"
         evict_costs:
           helper: 1
           coder: 3

@@ -60,6 +60,15 @@ then open the `localhost` links on the Mac.
 | `ornith122` | Ornith-1.5 122B UD-Q2_K_XL, experts partly in RAM | 64K | both + RAM | ledger task 20 min, review 6 min | `architect` and `plan` agents |
 | `mistral4` | Mistral Small 4 119B-A6B Q3_K_XL, experts partly in RAM | 64K | both + RAM | ~20 tok/s | retired Nov 23 (26/31 on the ledger task; others 31/31) |
 | `inkling` | Inkling 2 Mini Q8_K_XL (looped MoE), llama.cpp b12651 | 32K | both | ~15 tok/s, prompt ~280 tok/s: too slow for now | candidate; recheck when llama.cpp optimizes looped models |
+| `strata-inkling` | Inkling 2 Mini SQ-20 on **Strata** | 64K | 3090 | ~71 tok/s (smoke test) | experiment (Nov 27), not benchmarked yet |
+| `strata-flashnext` | Qwen3.8-Flash-Next 125B MoE IQ3_XXS on **Strata**, DFlash2 drafter, experts in RAM | 64K | 3090 + RAM | not measured yet | experiment; candidate for the slow big-model slots |
+| `strata-hy4` | Tencent Hy4-Flash SQ-64 on **Strata**, Engram shard on SSD | 128K | 3090 + RAM | not measured yet | experiment (Nov 27); uses most of the RAM while loaded |
+
+Strata (github.com/Niko1221/Strata, MIT) is a second inference engine next to llama.cpp, installed in `~/.local/share/strata`
+with its CLI at `~/.local/bin/strata` (models in `~/.local/share/strata/Strata-data`). It runs only its supported model
+families. llama-swap starts it with `strata serve --profile launch-<name>`; the profiles come from
+`strata launch --preset <name>` (settings in `~/.config/strata/profiles/`). Effort for Strata models is sent as a
+top-level `reasoning_effort` (the `:low`…`:xhigh` suffixes do this). Setup logs: `logs/strata-setup-*.log`.
 
 Details and raw numbers: `BENCHMARKS.md`. Which models may be loaded together: the `routing.matrix` in
 `configs/llama-swap.yaml` (`reviewer` or `coder-solo` can share the machine with `helper`; the others run alone).
@@ -96,6 +105,9 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   except `sudo`, `git push` and web search, which are denied. On the host (`scripts/oc`) shell commands still ask.
 * **Interactive:** OpenCode web → open a project folder under `~/factory/repos` → talk to `build` (or `plan`).
   `build` asks `architect` before big changes and `reviewer` before finishing (see `configs/opencode/AGENTS.md`).
+* Every agent is told its own context and per-reply output limits (thinking counts toward the latter) through a table
+  in `AGENTS.md`, so it plans briefly and works in steps instead of being cut off mid-plan. The table is generated:
+  after changing any `limit` in `opencode.json`, run `scripts/sync_model_limits.py && docker restart factory-agents`.
 * **Long unattended work:** LoopTroop → Add Project (a repo under `~/factory/repos` with a GitHub `origin`) →
   new ticket → answer the interview → approve PRD and beads → it codes overnight in worktrees → you review the PR.
   Council = `coder` (Qwen) + `ornith35` (Ornith) + `reviewer` (Muse Glimmer) + `bolt` (Nemotron) + `gptoss` (OpenAI),
@@ -103,6 +115,13 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   Why: Nov 23 implementer runs (ledger, tasksched, logstats; 5 each) — both models scored 100% on every hidden test,
   `ornith35` took 33.6 min total vs 74.5 min for `coder`; `coder` writes somewhat more of its own tests.
   Model comparison: `bench/agentic-eval.jsonl` (`scripts/agentic_eval.py`; tasks ledger, tasksched, logstats in `evals/`) and `bench/review-eval.jsonl`.
+  Those easy tasks are saturated (every main model scores 100%). Harder ones (Nov 27), scored by partial credit:
+  `sheet` (spreadsheet engine: precedence, error propagation, cycles, 10K-cell chains, formula fill; 102 hidden tests),
+  `depsolve` (semver ordering, npm-style ranges with the prerelease rule, backtracking resolver; 136 hidden tests) and
+  `repair-billing` (`scripts/repair_eval.py`: fix 9 planted bugs from docstrings without breaking 18 tests of correct
+  but odd-looking code; replaces the keyword-matched review test). Each has a reference solution in `evals/<task>/ref`
+  that `scripts/verify_evals.py` checks against the hidden tests. Run them all with `scripts/run_hard_evals.sh`
+  (hours; restarts factory-agents first). Finished work is moved to `eval-archive/`, out of the agents' reach.
 
 ## Gotchas found during setup (already handled)
 

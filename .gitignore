@@ -6,6 +6,7 @@ state/
 private/
 logs/
 repos/
+eval-archive/
 bench/*.log
 bench/octest/
 __pycache__/
