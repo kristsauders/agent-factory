@@ -213,11 +213,12 @@ models:
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 65536 }
 
-  # Qwen3.8-Flash-Next (125B MoE) IQ3_XXS on Strata, DFlash2 drafter, 64K. Experts in RAM (~43 GB) + RTX 3090 (2070S
+  # Qwen3.8-Flash-Next (125B MoE) IQ3_XXS on Strata, DFlash2 drafter, 128K (profile launch-flashnext-128k, a copy of
+  # launch-flashnext with --max-context 131072; Nov 28 test: same VRAM, 122K-token prompt read correctly, ~100 tok/s). Experts in RAM (~43 GB) + RTX 3090 (2070S
   # off). Nov 28 evals: best balance of quality and time (bench/SCORECARD.md): main implementer since Nov 28.
   "strata-flashnext":
-    name: "Qwen3.8-Flash-Next IQ3_XXS on Strata · 64K · 3090 + RAM · main implementer"
-    cmd: ${env.HOME}/.local/bin/strata serve --profile launch-flashnext --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    name: "Qwen3.8-Flash-Next IQ3_XXS on Strata · 128K · 3090 + RAM · main implementer"
+    cmd: ${env.HOME}/.local/bin/strata serve --profile launch-flashnext-128k --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
     checkEndpoint: /v1/models
     ttl: ${idle}
     filters:
@@ -227,7 +228,7 @@ models:
         "${MODEL_ID}:medium": { reasoning_effort: medium }
         "${MODEL_ID}:high":   { reasoning_effort: high }
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
-    capabilities: { tools: true, context: 65536 }
+    capabilities: { tools: true, context: 131072 }
 
   # Tencent Hy4-Flash SQ-64 on Strata (own engine strata-hy4), DFly2 drafter, 128K. Experts: 44 GB in RAM + 11.7 GB on
   # the 3090 (2070S off); the 68 GB Engram table is read from the SSD. Uses most of the 64 GB RAM while loaded.

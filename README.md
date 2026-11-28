@@ -61,7 +61,7 @@ then open the `localhost` links on the Mac.
 | `mistral4` | Mistral Small 4 119B-A6B Q3_K_XL, experts partly in RAM | 64K | both + RAM | ~20 tok/s | retired Nov 23 (26/31 on the ledger task; others 31/31) |
 | `inkling` | Inkling 2 Mini Q8_K_XL (looped MoE), llama.cpp b12651 | 32K | both | ~15 tok/s, prompt ~280 tok/s: too slow for now | candidate; recheck when llama.cpp optimizes looped models |
 | `strata-inkling` | Inkling 2 Mini SQ-20 on **Strata** (26B, 3.4B active) | 64K | 3090 | 62 tok/s | LoopTroop council member (Thinking Machines family); 98% on the hard evals in 40 min |
-| `strata-flashnext` | Qwen3.8-Flash-Next 125B MoE (7.3B active) IQ3_XXS on **Strata**, DFlash2 drafter, experts in RAM | 64K | 3090 + RAM | 93 tok/s, prompt ~1500 tok/s | **main implementer** (LoopTroop + OpenCode `build`, `plan`, `general`) and LoopTroop chat since Nov 28; 99.7% on the hard evals in 52 min |
+| `strata-flashnext` | Qwen3.8-Flash-Next 125B MoE (7.3B active) IQ3_XXS on **Strata**, DFlash2 drafter, experts in RAM | 128K | 3090 + RAM | 93 tok/s, prompt ~1500 tok/s | **main implementer** (LoopTroop + OpenCode `build`, `plan`, `general`) and LoopTroop chat since Nov 28; 99.7% on the hard evals in 52 min |
 | `strata-hy4` | Tencent Hy4-Flash SQ-64 on **Strata** (156B, 12B active), Engram shard on SSD | 128K | 3090 + RAM | 11 tok/s | `architect` agent (hard plans, second opinion); 100% on the hard evals but slow; uses most of the RAM while loaded |
 
 Strata (github.com/Niko1221/Strata, MIT) is a second inference engine next to llama.cpp, installed in `~/.local/share/strata`
@@ -69,6 +69,9 @@ with its CLI at `~/.local/bin/strata` (models in `~/.local/share/strata/Strata-d
 families. llama-swap starts it with `strata serve --profile launch-<name>`; the profiles come from
 `strata launch --preset <name>` (settings in `~/.config/strata/profiles/`). Effort for Strata models is sent as a
 top-level `reasoning_effort` (the `:low`…`:xhigh` suffixes do this). Setup logs: `logs/strata-setup-*.log`.
+`strata-flashnext` uses the profile `launch-flashnext-128k`: a copy of the run config
+`~/.local/state/strata/launch/flashnext.json` with `--max-context 131072` (`flashnext-128k.json`), registered with
+`strata profile create --from-config <that file> launch-flashnext-128k`. Strata's profiles live outside this repo.
 
 Details and raw numbers: `BENCHMARKS.md`. Which models may be loaded together: the `routing.matrix` in
 `configs/llama-swap.yaml` (`helper` can stay loaded next to `reviewer`, `coder-solo` and the three Strata models;
