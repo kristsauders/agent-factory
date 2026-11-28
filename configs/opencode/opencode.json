@@ -1,7 +1,7 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "local/coder",
-  "small_model": "local/coder",
+  "model": "local/strata-flashnext",
+  "small_model": "local/helper",
   "default_agent": "build",
   "autoupdate": false,
   "share": "disabled",
@@ -21,7 +21,7 @@
       },
       "models": {
         "coder": {
-          "name": "coder · Qwen3.8-27B Q6_K · 128K (both GPUs)",
+          "name": "coder \u00b7 Qwen3.8-27B Q6_K \u00b7 128K (both GPUs)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -53,7 +53,7 @@
           }
         },
         "coder-solo": {
-          "name": "coder-solo · Qwen3.8-27B Q4_K_XL · 96K (3090 only)",
+          "name": "coder-solo \u00b7 Qwen3.8-27B Q4_K_XL \u00b7 96K (3090 only)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -85,7 +85,7 @@
           }
         },
         "coder-long": {
-          "name": "coder-long · Qwen3.8-27B Q4_K_XL · 262K (both GPUs)",
+          "name": "coder-long \u00b7 Qwen3.8-27B Q4_K_XL \u00b7 262K (both GPUs)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -112,7 +112,7 @@
           }
         },
         "planner": {
-          "name": "planner · Qwen3.8-27B Q8_0 · 32K (both GPUs)",
+          "name": "planner \u00b7 Qwen3.8-27B Q8_0 \u00b7 32K (both GPUs)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -139,7 +139,7 @@
           }
         },
         "reviewer": {
-          "name": "reviewer · Muse Glimmer 30B Q4_K_M · 128K (3090)",
+          "name": "reviewer \u00b7 Muse Glimmer 30B Q4_K_M \u00b7 128K (3090)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -171,7 +171,7 @@
           }
         },
         "helper": {
-          "name": "helper · Qwen3.5-9B Q4_K_XL · 64K (2070 SUPER)",
+          "name": "helper \u00b7 Qwen3.5-9B Q4_K_XL \u00b7 64K (2070 SUPER)",
           "reasoning": false,
           "tool_call": true,
           "temperature": true,
@@ -181,7 +181,7 @@
           }
         },
         "bolt": {
-          "name": "bolt · Nemotron 3.5 Bolt 74B-A9B · 128K (council / second reviewer)",
+          "name": "bolt \u00b7 Nemotron 3.5 Bolt 74B-A9B \u00b7 128K (council / second reviewer)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -191,7 +191,7 @@
           }
         },
         "mistral4": {
-          "name": "mistral4 · Mistral Small 4 119B-A6B Q3 · 64K (retired: 26/31 on Nov 23 eval)",
+          "name": "mistral4 \u00b7 Mistral Small 4 119B-A6B Q3 \u00b7 64K (retired: 26/31 on Nov 23 eval)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -201,7 +201,7 @@
           }
         },
         "ornith35": {
-          "name": "ornith35 · Ornith-1.5 35B-A3B Q6_K · 128K (main implementer)",
+          "name": "ornith35 \u00b7 Ornith-1.5 35B-A3B Q6_K \u00b7 128K (fallback implementer)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -233,7 +233,7 @@
           }
         },
         "gptoss": {
-          "name": "gptoss · gpt-oss-120b MXFP4 · 128K (council member)",
+          "name": "gptoss \u00b7 gpt-oss-120b MXFP4 \u00b7 128K \u00b7 retired Nov 28",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -260,7 +260,7 @@
           }
         },
         "ornith122": {
-          "name": "ornith122 · Ornith-1.5 122B UD-Q2_K_XL · 64K (planner / architect)",
+          "name": "ornith122 \u00b7 Ornith-1.5 122B UD-Q2_K_XL \u00b7 64K \u00b7 retired Nov 28",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -292,7 +292,7 @@
           }
         },
         "inkling": {
-          "name": "inkling · Inkling 2 Mini Q8_K_XL · 32K (candidate, slow)",
+          "name": "inkling \u00b7 Inkling 2 Mini Q8_K_XL \u00b7 32K (candidate, slow)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -319,7 +319,7 @@
           }
         },
         "strata-inkling": {
-          "name": "strata-inkling · Inkling 2 Mini SQ-20 on Strata · 64K (3090, experiment)",
+          "name": "strata-inkling \u00b7 Inkling 2 Mini SQ-20 on Strata \u00b7 64K (3090) \u00b7 council member",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -343,7 +343,7 @@
           }
         },
         "strata-flashnext": {
-          "name": "strata-flashnext · Qwen3.8-Flash-Next 125B on Strata · 64K (3090 + RAM, experiment)",
+          "name": "strata-flashnext \u00b7 Qwen3.8-Flash-Next 125B on Strata \u00b7 64K (3090 + RAM) \u00b7 main implementer",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -367,7 +367,7 @@
           }
         },
         "strata-hy4": {
-          "name": "strata-hy4 · Tencent Hy4-Flash SQ-64 on Strata · 128K (3090 + RAM, experiment)",
+          "name": "strata-hy4 \u00b7 Tencent Hy4-Flash SQ-64 on Strata \u00b7 128K (3090 + RAM) \u00b7 architect",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -395,25 +395,22 @@
   },
   "agent": {
     "build": {
-      "model": "local/ornith35"
+      "model": "local/strata-flashnext"
     },
     "plan": {
-      "model": "local/ornith122"
+      "model": "local/strata-flashnext"
     },
     "explore": {
-      "model": "local/coder",
-      "variant": "low"
+      "model": "local/helper"
     },
     "general": {
-      "model": "local/coder"
+      "model": "local/strata-flashnext"
     },
     "title": {
-      "model": "local/coder",
-      "variant": "low"
+      "model": "local/helper"
     },
     "summary": {
-      "model": "local/coder",
-      "variant": "low"
+      "model": "local/helper"
     }
   },
   "instructions": [

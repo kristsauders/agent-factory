@@ -1,0 +1,9 @@
+model,name,family,total_b,active_b,quant,engine,where,note,write_tps,read_tps,repair_fixed,repair_broke,repair_pct,repair_min,repair_tokens,sheet_passed,sheet_pct,sheet_min,sheet_tokens,sheet_status,depsolve_passed,depsolve_pct,depsolve_min,depsolve_tokens,depsolve_status,tasks_done,quality_pct,total_min
+ornith35,Ornith-1.5 35B-A3B,Qwen3.5 (Ornith),35.5,3.5,Q6_K,llama.cpp,GPU only,,101.3,2191.0,9,0,100.0,5.4,20543,95,93.1,112.3,156985,finished,133,97.8,41.5,146096,finished,3,97.0,159.2
+coder,Qwen3.8-27B,Qwen3.8,27.0,27.0,Q6_K,llama.cpp,GPU only,,39.3,828.9,9,0,100.0,15.5,30888,100,98.0,86.0,141407,finished,136,100.0,53.9,88365,finished,3,99.3,155.4
+bolt,Nemotron 3.5 Bolt 74B-A9B,NVIDIA Nemotron,74.0,9.0,2-bit (24 GB build),llama.cpp,GPU only,,84.2,1006.4,8,0,93.1,6.0,20572,95,93.1,35.1,135553,finished,134,98.5,23.0,91482,finished,3,94.9,64.1
+gptoss,gpt-oss-120b,OpenAI gpt-oss,116.8,5.7,MXFP4,llama.cpp,GPU + RAM,,20.8,200.2,9,1,96.6,20.6,18782,17,16.7,120.0,90696,timeout,130,95.6,48.3,47229,finished,3,69.6,188.9
+ornith122,Ornith-1.5 122B,Qwen3.5 (Ornith),124.6,10.0,UD-Q2_K_XL,llama.cpp,GPU + RAM,,25.7,328.0,7,0,89.7,19.4,25022,75,73.5,120.0,137419,timeout,125,91.9,120.0,135149,timeout,3,85.0,259.4
+strata-inkling,Inkling 2 Mini,Thinking Machines Inkling,26.1,3.4,SQ-20,Strata,GPU only,,61.9,1116.9,8,0,96.6,1.4,3399,100,98.0,25.3,43752,finished,135,99.3,13.7,21880,finished,3,98.0,40.4
+strata-flashnext,Qwen3.8-Flash-Next,Qwen3.8,125.7,7.3,IQ3_XXS,Strata,GPU + RAM,"plus a 51B per-layer embedding table (looked up, not computed)",92.9,1498.3,9,0,100.0,6.5,25428,101,99.0,30.6,55142,finished,136,100.0,14.5,31117,finished,3,99.7,51.6
+strata-hy4,Tencent Hy4-Flash,Tencent Hy4,155.5,12.0,SQ-64,Strata,GPU + RAM + SSD,sizes from Tencent's model card; plus a 64B Engram table read from the SSD,10.7,529.3,9,0,100.0,19.0,14742,102,100.0,111.2,22206,finished,136,100.0,50.9,12655,finished,3,100.0,181.1

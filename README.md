@@ -48,21 +48,21 @@ then open the `localhost` links on the Mac.
 
 | Name | Weights | Context | GPUs | Speed (measured) | Use |
 |---|---|---|---|---|---|
-| `coder` | Qwen3.8-27B Q6_K + MTP | 128K | both | ~44 tok/s @8K, ~29 @100K | council member, LoopTroop chat; former implementer |
+| `coder` | Qwen3.8-27B Q6_K + MTP | 128K | both | 39 tok/s (Nov 28 check) | spare; former implementer and council member (same family as `strata-flashnext`) |
 | `coder-solo` | Qwen3.8-27B Q4_K_XL + MTP | 96K | 3090 | ~47 tok/s | worker that leaves the 2070S free for `helper` |
 | `coder-long` | Qwen3.8-27B Q4_K_XL + MTP | 262K | both (nearly full) | ~50 @8K, ~25 @200K | only for huge contexts |
 | `planner` | Qwen3.8-27B Q8_0 | 32K | both | ~20 tok/s | planning, max precision, xhigh reasoning |
 | `reviewer` | Muse Glimmer 30B Q4_K_M + DFlash | 128K | 3090 | ~57–68 tok/s | independent reviewer (different family) |
-| `helper` | Qwen3.5-9B Q4_K_XL | 64K | 2070S | ~56 tok/s | cheap lookups and summaries |
-| `bolt` | Nemotron 3.5 Bolt 74B-A9B (NVIDIA 2-bit 24GB build) + LiLiCorr drafter | 128K | both (85/15) | ~74–82 tok/s | LoopTroop council member (3rd model family) |
-| `ornith35` | Ornith-1.5 35B-A3B Q6_K (Qwen3.5-based MoE) | 128K | both (auto-fit) | ~104 tok/s, prompt ~2160 tok/s @9K | **main implementer** (LoopTroop + OpenCode `build`) since Nov 23 |
-| `gptoss` | OpenAI gpt-oss-120b MXFP4, experts partly in RAM | 128K | both + RAM | slow: ledger task 16 min, review 13 min | LoopTroop council member (4th model family) |
-| `ornith122` | Ornith-1.5 122B UD-Q2_K_XL, experts partly in RAM | 64K | both + RAM | ledger task 20 min, review 6 min | `architect` and `plan` agents |
+| `helper` | Qwen3.5-9B Q4_K_XL | 64K | 2070S | ~56 tok/s | OpenCode titles, summaries and `explore`; stays loaded next to the Strata models |
+| `bolt` | Nemotron 3.5 Bolt 74B-A9B (NVIDIA 2-bit 24GB build) + LiLiCorr drafter | 128K | both (85/15) | 84 tok/s | LoopTroop council member (NVIDIA family) |
+| `ornith35` | Ornith-1.5 35B-A3B Q6_K (Qwen3.5-based MoE) | 128K | both (auto-fit) | 101 tok/s, prompt ~2190 tok/s | council member; fallback implementer (was main implementer Nov 23–28) |
+| `gptoss` | OpenAI gpt-oss-120b MXFP4, experts partly in RAM | 128K | both + RAM | 21 tok/s | retired Nov 28 (69.6% on the hard evals; timed out on sheet) |
+| `ornith122` | Ornith-1.5 122B UD-Q2_K_XL, experts partly in RAM | 64K | both + RAM | 26 tok/s | retired Nov 28 (85% on the hard evals; timed out on sheet and depsolve) |
 | `mistral4` | Mistral Small 4 119B-A6B Q3_K_XL, experts partly in RAM | 64K | both + RAM | ~20 tok/s | retired Nov 23 (26/31 on the ledger task; others 31/31) |
 | `inkling` | Inkling 2 Mini Q8_K_XL (looped MoE), llama.cpp b12651 | 32K | both | ~15 tok/s, prompt ~280 tok/s: too slow for now | candidate; recheck when llama.cpp optimizes looped models |
-| `strata-inkling` | Inkling 2 Mini SQ-20 on **Strata** | 64K | 3090 | ~71 tok/s (smoke test) | experiment (Nov 27), not benchmarked yet |
-| `strata-flashnext` | Qwen3.8-Flash-Next 125B MoE IQ3_XXS on **Strata**, DFlash2 drafter, experts in RAM | 64K | 3090 + RAM | not measured yet | experiment; candidate for the slow big-model slots |
-| `strata-hy4` | Tencent Hy4-Flash SQ-64 on **Strata**, Engram shard on SSD | 128K | 3090 + RAM | not measured yet | experiment (Nov 27); uses most of the RAM while loaded |
+| `strata-inkling` | Inkling 2 Mini SQ-20 on **Strata** (26B, 3.4B active) | 64K | 3090 | 62 tok/s | LoopTroop council member (Thinking Machines family); 98% on the hard evals in 40 min |
+| `strata-flashnext` | Qwen3.8-Flash-Next 125B MoE (7.3B active) IQ3_XXS on **Strata**, DFlash2 drafter, experts in RAM | 64K | 3090 + RAM | 93 tok/s, prompt ~1500 tok/s | **main implementer** (LoopTroop + OpenCode `build`, `plan`, `general`) and LoopTroop chat since Nov 28; 99.7% on the hard evals in 52 min |
+| `strata-hy4` | Tencent Hy4-Flash SQ-64 on **Strata** (156B, 12B active), Engram shard on SSD | 128K | 3090 + RAM | 11 tok/s | `architect` agent (hard plans, second opinion); 100% on the hard evals but slow; uses most of the RAM while loaded |
 
 Strata (github.com/Niko1221/Strata, MIT) is a second inference engine next to llama.cpp, installed in `~/.local/share/strata`
 with its CLI at `~/.local/bin/strata` (models in `~/.local/share/strata/Strata-data`). It runs only its supported model
@@ -71,7 +71,8 @@ families. llama-swap starts it with `strata serve --profile launch-<name>`; the 
 top-level `reasoning_effort` (the `:low`…`:xhigh` suffixes do this). Setup logs: `logs/strata-setup-*.log`.
 
 Details and raw numbers: `BENCHMARKS.md`. Which models may be loaded together: the `routing.matrix` in
-`configs/llama-swap.yaml` (`reviewer` or `coder-solo` can share the machine with `helper`; the others run alone).
+`configs/llama-swap.yaml` (`helper` can stay loaded next to `reviewer`, `coder-solo` and the three Strata models;
+the others run alone).
 A swap takes about 10–35 s.
 
 Reasoning effort: append `:low` `:medium` `:high` `:xhigh` to a name (`coder:xhigh`), or pick a variant in
@@ -110,10 +111,15 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   after changing any `limit` in `opencode.json`, run `scripts/sync_model_limits.py && docker restart factory-agents`.
 * **Long unattended work:** LoopTroop → Add Project (a repo under `~/factory/repos` with a GitHub `origin`) →
   new ticket → answer the interview → approve PRD and beads → it codes overnight in worktrees → you review the PR.
-  Council = `coder` (Qwen) + `ornith35` (Ornith) + `reviewer` (Muse Glimmer) + `bolt` (Nemotron) + `gptoss` (OpenAI),
-  quorum 3; implementer = `ornith35` (LoopTroop always includes the implementer in the council).
-  Why: Nov 23 implementer runs (ledger, tasksched, logstats; 5 each) — both models scored 100% on every hidden test,
-  `ornith35` took 33.6 min total vs 74.5 min for `coder`; `coder` writes somewhat more of its own tests.
+  Since Nov 28: council = `strata-flashnext` (Qwen3.8) + `strata-inkling` (Thinking Machines) + `ornith35` (Ornith)
+  + `bolt` (NVIDIA) + `reviewer` (Meta Muse), quorum 3; implementer and chat = `strata-flashnext` (LoopTroop always
+  includes the implementer in the council). Strata models run at their default effort (as in the evals); `reviewer`
+  at xhigh. If `strata-flashnext` causes trouble, switch the implementer back to `ornith35` in the Configuration
+  screen (and `build` in `opencode.json`).
+  Why: the Nov 27–28 hard evals, summarised in `bench/SCORECARD.md` (rebuild with `scripts/build_scorecard.py`;
+  speed checks with `scripts/speed_probe.py`). `strata-flashnext` scored 99.7% in 52 min for all three tasks,
+  `coder` 99.3% in 155 min, `ornith35` 97.0% in 159 min. `gptoss` and `ornith122` were dropped (69.6%, 85.0%, timeouts).
+  One run per model and task, so differences of a point or two may be noise.
   Model comparison: `bench/agentic-eval.jsonl` (`scripts/agentic_eval.py`; tasks ledger, tasksched, logstats in `evals/`) and `bench/review-eval.jsonl`.
   Those easy tasks are saturated (every main model scores 100%). Harder ones (Nov 27), scored by partial credit:
   `sheet` (spreadsheet engine: precedence, error propagation, cycles, 10K-cell chains, formula fill; 102 hidden tests),
@@ -132,8 +138,8 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   its profile) still apply.
 * **Council members run in parallel; the GPUs do not.** llama-swap queues requests for models that cannot be
   loaded together and swaps between them. Expect each council step to take the sum of the members' times plus
-  10–35 s per swap. If planning feels too slow, drop `gptoss` first (slowest member, ~13 min per review-sized
-  answer), then `bolt` (Configuration screen). `coder` + `reviewer` is still a real two-family council.
+  10–35 s per swap (about a minute for the Strata models). If planning feels too slow, drop `bolt` first, then
+  `ornith35` (Configuration screen); `strata-flashnext` + `strata-inkling` + `reviewer` is still a three-family council.
 * **Ollama is still installed and listening on :11434.** If something loads an Ollama model while the factory runs,
   both compete for VRAM and a load can fail out-of-memory. Stop it while the factory works overnight if that happens:
   `sudo systemctl stop ollama`.

@@ -145,7 +145,7 @@ models:
   # --- candidates under test, Nov 23 2026 (scripts/agentic_eval.py, bench/agentic-eval.jsonl) ---
   # Ornith-1.5-35B-A3B Q6_K (Qwen3.5-based MoE, ~3B active), both GPUs (auto-fit; a fixed -ts 78,22 ran out of memory on the 3090), 128K.
   "ornith35":
-    name: "Ornith-1.5 35B-A3B Q6_K · 128K · main implementer"
+    name: "Ornith-1.5 35B-A3B Q6_K · 128K · council member / fallback implementer"
     cmd: |
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
@@ -158,7 +158,7 @@ models:
 
   # OpenAI gpt-oss-120b MXFP4 (117B MoE, ~5B active), experts partly in system RAM (auto-fit), 128K.
   "gptoss":
-    name: "gpt-oss-120b MXFP4 · 128K · council member"
+    name: "gpt-oss-120b MXFP4 · 128K · retired Nov 28"
     cmd: |
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
@@ -195,12 +195,12 @@ models:
         "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
     capabilities: { tools: true, context: 32768 }
 
-  # Strata engine (github.com/Niko1221/Strata), installed Nov 27 as an experiment beside llama.cpp. Not benchmarked yet.
+  # Strata engine (github.com/Niko1221/Strata), installed Nov 27 beside llama.cpp. Benchmarked Nov 28 (bench/SCORECARD.md).
   # Strata's own CLI is ~/.local/bin/strata; settings come from its saved launch profile (strata launch --preset inkling).
   # RTX 3090 only (2070S off). Smoke test: ~71 tok/s plain decode vs ~15 for "inkling" above. Effort: Strata's default
   # is low; ":medium" / ":high" / ":xhigh" set it per request.
   "strata-inkling":
-    name: "Inkling 2 Mini SQ-20 on Strata · 64K · 3090 only · experiment"
+    name: "Inkling 2 Mini SQ-20 on Strata · 64K · 3090 only · council member"
     cmd: ${env.HOME}/.local/bin/strata serve --profile launch-inkling --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
     checkEndpoint: /v1/models
     ttl: ${idle}
@@ -214,9 +214,9 @@ models:
     capabilities: { tools: true, context: 65536 }
 
   # Qwen3.8-Flash-Next (125B MoE) IQ3_XXS on Strata, DFlash2 drafter, 64K. Experts in RAM (~43 GB) + RTX 3090 (2070S
-  # off). Downloaded Nov 27; NOT load-tested yet (GPU was kept free). Candidate for the slow big-model slots.
+  # off). Nov 28 evals: best balance of quality and time (bench/SCORECARD.md): main implementer since Nov 28.
   "strata-flashnext":
-    name: "Qwen3.8-Flash-Next IQ3_XXS on Strata · 64K · 3090 + RAM · experiment (untested)"
+    name: "Qwen3.8-Flash-Next IQ3_XXS on Strata · 64K · 3090 + RAM · main implementer"
     cmd: ${env.HOME}/.local/bin/strata serve --profile launch-flashnext --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
     checkEndpoint: /v1/models
     ttl: ${idle}
@@ -232,9 +232,9 @@ models:
   # Tencent Hy4-Flash SQ-64 on Strata (own engine strata-hy4), DFly2 drafter, 128K. Experts: 44 GB in RAM + 11.7 GB on
   # the 3090 (2070S off); the 68 GB Engram table is read from the SSD. Uses most of the 64 GB RAM while loaded.
   # Downloaded Nov 27 with `strata install --no-start`, so it uses setup's run config, not a launch profile.
-  # NOT load-tested yet (GPU was kept free).
+  # Nov 28 evals: perfect on all three hard tasks but slow (~11 tok/s): the `architect` (planning, second opinion).
   "strata-hy4":
-    name: "Tencent Hy4-Flash SQ-64 on Strata · 128K · 3090 + RAM + SSD · experiment (untested)"
+    name: "Tencent Hy4-Flash SQ-64 on Strata · 128K · 3090 + RAM + SSD · architect"
     cmd: >-
       ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-hy4-flash-sq-64.json
       --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
@@ -251,7 +251,7 @@ models:
 
   # Ornith-1.5-122B UD-Q2_K_XL (Qwen3.5-based MoE), experts partly in system RAM (auto-fit), 64K.
   "ornith122":
-    name: "Ornith-1.5 122B UD-Q2_K_XL · 64K · planner / architect"
+    name: "Ornith-1.5 122B UD-Q2_K_XL · 64K · retired Nov 28"
     cmd: |
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
@@ -268,9 +268,10 @@ routing:
     settings:
       matrix:
         # Which models may be loaded at the same time. A model in no set runs alone.
-        # coder, coder-long and planner use both GPUs, so they always run alone.
+        # coder, coder-long and planner use both GPUs, so they always run alone. The Strata models use only the 3090,
+        # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(coder-solo | reviewer) & helper"
+          with_helper: "(coder-solo | reviewer | strata-flashnext | strata-inkling | strata-hy4) & helper"
           coder_alone: "coder"
           long_alone: "coder-long"
           planner_alone: "planner"

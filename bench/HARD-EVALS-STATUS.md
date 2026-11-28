@@ -1,4 +1,9 @@
-# Hard evals: status (paused Nov 28, 08:46)
+# Hard evals: finished (Nov 28, 16:57)
+
+All runs are done; the per-model summary is in `bench/SCORECARD.md` (built by `scripts/build_scorecard.py`, also in
+the scorecard artifact). Main log for the last part: `logs/hard-evals-20261128-1021.log`.
+
+The notes below are from the pause on Nov 28 08:46 (reboot to enable XMP) and are kept for the record.
 
 Paused so the machine could reboot with XMP on (the DDR4-3200 RAM had been running at 2133 since a BIOS reset).
 Resume with:
@@ -41,5 +46,8 @@ they will run faster than they would have before. Compare their scores freely, b
 - ornith122 shows **no prompt-cache reuse** (cache_read 0, every other model reuses millions of tokens): each turn
   re-reads the whole conversation, partly from system RAM. Investigate with the GPUs free; it is the factory's
   architect.
-- XMP is on since Nov 28 (all 4 sticks at 3200 MT/s). Re-measure speeds (expected +30-50% writing speed for the RAM-spilling models).
+- XMP is on since Nov 28 (all 4 sticks at 3200 MT/s). Speed check done Nov 28 (`scripts/speed_probe.py`: ~7.5K-token
+  prompt, 400 tokens written). Writing speed, tokens/s, after vs. Nov 27 repair runs at 2133 (those include prompt time):
+  gptoss 20.8 vs ~15, ornith122 25.7 vs ~22, strata-flashnext 92.9 vs ~65, strata-hy4 10.7 vs ~13 (no gain shown;
+  check with a real run). Controls: ornith35 101 (GPU only), mistral4 20.4 vs 20.7 on Nov 19 (already at 3200 then).
 - Hardware plan: second RTX 3090 first (in the current board's x4 slot is fine), platform upgrade later.
