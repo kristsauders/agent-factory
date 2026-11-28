@@ -6,6 +6,10 @@
 # Reasoning effort: defaults are set per model below (--reasoning-effort / reasoning_strength). A request can override
 # them with chat_template_kwargs (OpenCode variants do this), or by appending ":low", ":medium", ":high" or ":xhigh"
 # to the model name (e.g. "coder:xhigh"); the suffixed names share the same loaded weights, so they never cause a swap.
+# Thinking budget (Nov 27): every thinking model's reasoning is cut off at about 60% of the per-reply output limit that
+# OpenCode gives it (configs/opencode/opencode.json `limit.output`, at most 32,000), so a reply that thinks too long is
+# told to act and still has room to write code, instead of ending with nothing (seen in the Nov 27 evals).
+# llama.cpp: --reasoning-budget (macros think32 / think16 / think8). Strata: reasoning_budget_tokens via setParams.
 
 healthCheckTimeout: 600
 logLevel: info
@@ -23,6 +27,10 @@ macros:
   qwen_thinking: --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --presence-penalty 0.0
   mtp: --spec-type draft-mtp --spec-draft-n-max 2
   kv8: -ctk q8_0 -ctv q8_0
+  # thinking budgets for 32,000 / 16,384 / 8,192-token replies (see the note at the top)
+  think32: --reasoning-budget 20000 --reasoning-budget-message "Thinking budget used up, so stop planning now. Give the answer, or make the next tool call, working in small steps."
+  think16: --reasoning-budget 10000 --reasoning-budget-message "Thinking budget used up, so stop planning now. Give the answer, or make the next tool call, working in small steps."
+  think8: --reasoning-budget 5000 --reasoning-budget-message "Thinking budget used up, so stop planning now. Give the answer, or make the next tool call, working in small steps."
   # idle minutes before a model is unloaded (frees the GPUs for games etc.)
   idle: 1800
 
@@ -32,7 +40,7 @@ models:
     name: "Qwen3.8-27B Q6_K · 128K · worker"
     cmd: |
       ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q6_K.gguf
-      -c 131072 --device CUDA0,CUDA1 -ts 82,18 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high
+      -c 131072 --device CUDA0,CUDA1 -ts 82,18 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters: &qwen_effort
@@ -48,7 +56,7 @@ models:
     name: "Qwen3.8-27B Q4_K_XL · 262K · long context"
     cmd: |
       ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
-      -c 262144 --device CUDA0,CUDA1 -ts 84,16 -ub 256 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high
+      -c 262144 --device CUDA0,CUDA1 -ts 84,16 -ub 256 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters: *qwen_effort
@@ -59,7 +67,7 @@ models:
     name: "Qwen3.8-27B Q4_K_XL · 96K · 3090 only"
     cmd: |
       ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
-      -c 98304 --device CUDA0 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high
+      -c 98304 --device CUDA0 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters: *qwen_effort
@@ -70,7 +78,7 @@ models:
     name: "Qwen3.8-27B Q8_0 · 32K · planner"
     cmd: |
       ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q8_0.gguf
-      -c 32768 --device CUDA0,CUDA1 -ts 77,23 ${kv8} ${qwen_thinking} --reasoning-effort xhigh
+      -c 32768 --device CUDA0,CUDA1 -ts 77,23 ${kv8} ${qwen_thinking} --reasoning-effort xhigh ${think16}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters:
@@ -88,7 +96,7 @@ models:
       -md ${models}/Muse-Glimmer-30B-GGUF/dflash-Muse-Glimmer-30B-Q4_K_M.gguf -ngld 99
       --spec-type draft-dflash --spec-draft-n-max 4 --spec-draft-device CUDA0
       -c 131072 --device CUDA0 --temp 1.0 --top-p 0.95 --top-k 64
-      --chat-template-kwargs '{"reasoning_strength":"xhigh"}'
+      --chat-template-kwargs '{"reasoning_strength":"xhigh"}' ${think32}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters:
@@ -117,7 +125,7 @@ models:
     cmd: |
       ${server} -m ${models}/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf
       -md ${models}/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr.gguf
-      -ngld 99 --spec-type draft-lilicorr -c 131072 --device CUDA0,CUDA1 -ts 85,15
+      -ngld 99 --spec-type draft-lilicorr -c 131072 --device CUDA0,CUDA1 -ts 85,15 ${think32}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     capabilities: { tools: true, context: 131072 }
@@ -129,7 +137,7 @@ models:
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
       -m ${models}/Mistral-Small-4-119B-2603-GGUF/Mistral-Small-4-119B-2603-UD-Q3_K_XL-00001-of-00003.gguf
-      -c 65536 --device CUDA0,CUDA1 --fit on --fit-target 1024,512
+      -c 65536 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${think16}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     capabilities: { tools: true, context: 65536 }
@@ -142,7 +150,7 @@ models:
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
       -m ${models}/Ornith-1.5-35B-A3B-GGUF/Ornith-1.5-35B-Q6_K.gguf
-      -c 131072 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${kv8} ${qwen_thinking}
+      -c 131072 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${kv8} ${qwen_thinking} ${think32}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters: *qwen_effort
@@ -156,7 +164,7 @@ models:
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
       -m ${models}/gpt-oss-120b-GGUF/gpt-oss-120b-MXFP4.gguf
       -c 131072 --device CUDA0,CUDA1 --fit on --fit-target 1024,512
-      --temp 1.0 --top-p 1.0 --top-k 0 --chat-template-kwargs '{"reasoning_effort":"high"}'
+      --temp 1.0 --top-p 1.0 --top-k 0 --chat-template-kwargs '{"reasoning_effort":"high"}' ${think32}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters:
@@ -177,7 +185,7 @@ models:
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
       -m ${models}/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q8_K_XL.gguf
       -c 32768 -ngl 99 --device CUDA0,CUDA1 -ts 72,28 -ub 256 ${kv8}
-      --temp 1.0 --chat-template-kwargs '{"reasoning_effort":"high"}'
+      --temp 1.0 --chat-template-kwargs '{"reasoning_effort":"high"}' ${think8}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b12651"]
     ttl: ${idle}
     filters:
@@ -196,7 +204,8 @@ models:
     cmd: ${env.HOME}/.local/bin/strata serve --profile launch-inkling --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
     checkEndpoint: /v1/models
     ttl: ${idle}
-    filters: &strata_effort
+    filters:
+      setParams: { reasoning_budget_tokens: 10000 }
       setParamsByID:
         "${MODEL_ID}:low":    { reasoning_effort: low }
         "${MODEL_ID}:medium": { reasoning_effort: medium }
@@ -211,7 +220,13 @@ models:
     cmd: ${env.HOME}/.local/bin/strata serve --profile launch-flashnext --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
     checkEndpoint: /v1/models
     ttl: ${idle}
-    filters: *strata_effort
+    filters:
+      setParams: { reasoning_budget_tokens: 10000 }
+      setParamsByID:
+        "${MODEL_ID}:low":    { reasoning_effort: low }
+        "${MODEL_ID}:medium": { reasoning_effort: medium }
+        "${MODEL_ID}:high":   { reasoning_effort: high }
+        "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 65536 }
 
   # Tencent Hy4-Flash SQ-64 on Strata (own engine strata-hy4), DFly2 drafter, 128K. Experts: 44 GB in RAM + 11.7 GB on
@@ -225,7 +240,13 @@ models:
       --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
     checkEndpoint: /v1/models
     ttl: ${idle}
-    filters: *strata_effort
+    filters:
+      setParams: { reasoning_budget_tokens: 20000 }
+      setParamsByID:
+        "${MODEL_ID}:low":    { reasoning_effort: low }
+        "${MODEL_ID}:medium": { reasoning_effort: medium }
+        "${MODEL_ID}:high":   { reasoning_effort: high }
+        "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 131072 }
 
   # Ornith-1.5-122B UD-Q2_K_XL (Qwen3.5-based MoE), experts partly in system RAM (auto-fit), 64K.
@@ -235,7 +256,7 @@ models:
       ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
       -m ${models}/Ornith-1.5-122B-GGUF/Ornith-1.5-122B-UD-Q2_K_XL.gguf
-      -c 65536 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${kv8} ${qwen_thinking}
+      -c 65536 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${kv8} ${qwen_thinking} ${think16}
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters: *qwen_effort

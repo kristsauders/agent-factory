@@ -65,6 +65,16 @@ def main():
         except subprocess.TimeoutExpired as e:
             status, out = "timeout", str(e.stdout or "")
         secs = round(time.time() - t0)
+        # Stopping `oc run` does not stop the session on the server: without this it keeps running there and keeps
+        # loading its model, evicting the next model under test (Nov 28: gptoss's and ornith122's sessions did).
+        try:
+            for s in api(f"/session?directory={work}", pw):
+                if s.get("directory") == work:
+                    req = urllib.request.Request(f"{SERVER}/session/{s['id']}/abort?directory={work}", method="POST")
+                    req.add_header("Authorization", "Basic " + base64.b64encode(f"opencode:{pw}".encode()).decode())
+                    urllib.request.urlopen(req, timeout=60).read()
+        except Exception as e:  # noqa: BLE001
+            print(f"warning: could not abort the session in {work}: {e}", file=sys.stderr)
         open(f"{work}.log", "w").write(out)
         # tokens and tool calls from the OpenCode session
         tokens = {"input": 0, "output": 0, "reasoning": 0, "cache_read": 0}
