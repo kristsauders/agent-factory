@@ -54,7 +54,7 @@ then open the `localhost` links on the Mac.
 | `planner` | Qwen3.8-27B Q8_0 | 32K | both | ~20 tok/s | planning, max precision, xhigh reasoning |
 | `reviewer` | Muse Glimmer 30B Q4_K_M + DFlash | 128K | 3090 | ~57–68 tok/s | independent reviewer (different family) |
 | `helper` | Qwen3.5-9B Q4_K_XL | 64K | 2070S | ~56 tok/s | OpenCode titles, summaries and `explore`; stays loaded next to the Strata models |
-| `bolt` | Nemotron 3.5 Bolt 74B-A9B (NVIDIA 2-bit 24GB build) + LiLiCorr drafter | 128K | both (85/15) | 84 tok/s | LoopTroop council member (NVIDIA family) |
+| `bolt` | Nemotron 3.5 Bolt 74B-A9B (NVIDIA 2-bit 24GB build) + LiLiCorr drafter | 128K | both (85/15) | 84 tok/s | spare; second reviewer (NVIDIA family; left the council Nov 29) |
 | `ornith35` | Ornith-1.5 35B-A3B Q6_K (Qwen3.5-based MoE) | 128K | both (auto-fit) | 101 tok/s, prompt ~2190 tok/s | council member; fallback implementer (was main implementer Nov 23–28) |
 | `gptoss` | OpenAI gpt-oss-120b MXFP4, experts partly in RAM | 128K | both + RAM | 21 tok/s | retired Nov 28 (69.6% on the hard evals; timed out on sheet) |
 | `ornith122` | Ornith-1.5 122B UD-Q2_K_XL, experts partly in RAM | 64K | both + RAM | 26 tok/s | retired Nov 28 (85% on the hard evals; timed out on sheet and depsolve) |
@@ -114,10 +114,11 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   after changing any `limit` in `opencode.json`, run `scripts/sync_model_limits.py && docker restart factory-agents`.
 * **Long unattended work:** LoopTroop → Add Project (a repo under `~/factory/repos` with a GitHub `origin`) →
   new ticket → answer the interview → approve PRD and beads → it codes overnight in worktrees → you review the PR.
-  Since Nov 28: council = `strata-flashnext` (Qwen3.8) + `strata-inkling` (Thinking Machines) + `ornith35` (Ornith)
-  + `bolt` (NVIDIA) + `reviewer` (Meta Muse), quorum 3; implementer and chat = `strata-flashnext` (LoopTroop always
-  includes the implementer in the council). Strata models run at their default effort (as in the evals); `reviewer`
-  at xhigh. If `strata-flashnext` causes trouble, switch the implementer back to `ornith35` in the Configuration
+  Since Nov 29: council = `strata-flashnext` (Qwen3.8) + `strata-inkling` (Thinking Machines) + `ornith35` (Ornith),
+  quorum 2, 1 h per response (LoopTroop's maximum in the profile; a project override can go higher); implementer and
+  chat = `strata-flashnext` (LoopTroop always includes the implementer in the council). Strata models run at their
+  default effort (as in the evals). `bolt` and `reviewer` left the council on Nov 29: with five members the first
+  real PRD step timed out (see the gotcha below). If `strata-flashnext` causes trouble, switch the implementer back to `ornith35` in the Configuration
   screen (and `build` in `opencode.json`).
   Why: the Nov 27–28 hard evals, summarised in `bench/SCORECARD.md` (rebuild with `scripts/build_scorecard.py`;
   speed checks with `scripts/speed_probe.py`). `strata-flashnext` scored 99.7% in 52 min for all three tasks,
@@ -140,9 +141,12 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
   LoopTroop (`NODE_OPTIONS` in `looptroop.service`) to lift that limit. LoopTroop's own phase timeouts (1 h, set in
   its profile) still apply.
 * **Council members run in parallel; the GPUs do not.** llama-swap queues requests for models that cannot be
-  loaded together and swaps between them. Expect each council step to take the sum of the members' times plus
-  10–35 s per swap (about a minute for the Strata models). If planning feels too slow, drop `bolt` first, then
-  `ornith35` (Configuration screen); `strata-flashnext` + `strata-inkling` + `reviewer` is still a three-family council.
+  loaded together and swaps between them, and it swaps after almost every turn: each member gets one turn, then the
+  next model loads (10–35 s, about a minute for the Strata models) and re-reads its whole context. On Nov 28 the
+  five-member council's first real PRD step made 28 model loads in 95 minutes and three members hit the 1 h
+  response limit. Hence three members and quorum 2. For a big planning step, a project override
+  (`PATCH /api/projects/:id` with `councilResponseTimeout`) can allow more time. A council member that loops
+  or lags can be stopped once quorum is met (`POST /api/tickets/:id/council/members/stop`).
 * **Ollama is still installed and listening on :11434.** If something loads an Ollama model while the factory runs,
   both compete for VRAM and a load can fail out-of-memory. Stop it while the factory works overnight if that happens:
   `sudo systemctl stop ollama`.
