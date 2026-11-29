@@ -1,0 +1,836 @@
+schema_version: 1
+ticket_id: N64P-1
+artifact: prd
+status: draft
+source_interview:
+  content_sha256: 078e0fd4552b293069905c8f7acabd3dcb3c997f7c91c132c9d6b77c578eaccb
+product:
+  problem_statement: >-
+    Build order step 1 must give the N64 planetarium a trustworthy reference for the real sky over Beacon, NY. Later
+    steps (a single-precision C port, then rendering) can only be verified if a cheap, plain-math sky model - star
+    positions, Sun, Moon with phase, planets, twilight - exists first, is checked offline against Skyfield/DE421 at
+    stated tolerances, and emits committed test vectors that the C port is validated against. Without it, every later
+    accuracy claim is unverifiable.
+  target_users:
+    - >-
+      The project owner building the N64 planetarium for personal use and for their kids, who needs a sky that feels
+      correct and runs smoothly rather than a perfectly accurate one
+    - AI coding agents implementing later build-order steps (single-precision C port, rendering) against test vectors
+    - Future maintainers who must know which effects were deliberately ignored and how accurate the model is
+scope:
+  in_scope:
+    - >-
+      Repository scaffolding: tools/, src/skymodel/, tests/, tests/vectors/, docs/ plus conftest.py and .gitignore
+      updates
+    - Top-level Makefile with make test running all tests offline, plus vectors, vectors-check, lint and clean targets
+    - README.md documenting layout, commands, accuracy summary and ignored effects
+    - Ruff lint (ruff_in_make_test answer) enforced inside make test
+    - >-
+      BSC5 catalog parsing from data/bsc5.dat.gz into StarRecord (HR, name/designation, J2000 RA/Dec, proper motion, V
+      mag, B-V)
+    - >-
+      Skip rule: drop only records with blank position or blank V magnitude; keep records missing B-V with bv None;
+      lenient decoding
+    - >-
+      Catalog tests on Sirius HR 2491, Polaris HR 424, Vega HR 7001, Betelgeuse HR 2061, plus pinned valid-record count
+      and skip/negative tests
+    - Julian date from UTC and back, Julian centuries, GMST/LST with a documented DUT1 = 0 policy
+    - >-
+      Precession of J2000 star positions to date as an explicit 3x3 rotation; equatorial to horizontal conversion
+      (azimuth north through east); separation and vector-to-RA/Dec helpers shared by Sun, Moon and planets
+    - Observer definition and the BEACON constant (41.4897, -73.9713 east-negative, 60 m)
+    - Single-precision (float32) emulation of the on-console positional/angular math in the reference model
+    - Sun position from a truncated low-precision formula (Meeus ch. 25 style), with distance in AU
+    - >-
+      Moon position from a truncated Meeus ch. 47 series (largest L', D', F', M, M' terms), geocentric only, plus
+      distance
+    - Moon phase angle, illuminated fraction, age in days and phase name classification
+    - >-
+      Planets Mercury through Neptune plus Pluto (8 bodies) from Standish/JPL approximate Keplerian elements with linear
+      rates, Kepler solver, heliocentric vectors, geocentric conversion, alt/az at Beacon
+    - >-
+      Twilight classification from Sun altitude: day, civil, nautical, astronomical, night, with the -0.8333 / -6 / -12
+      / -18 deg thresholds, pure boundary unit tests, and a per-day boundary sequence
+    - >-
+      Oracle test suite against Skyfield offline (Loader('data') + de421.bsp) for stars, Sun, Moon, planets, LST,
+      twilight classes and Beacon sunrise/sunset crossings, comparing unrefracted to unrefracted
+    - docs/ACCURACY.md table of tolerances with measured worst errors per quantity, and a record of every ignored effect
+    - >-
+      Deterministic test vectors under tests/vectors/ for exactly 50 bright stars over exactly 20 committed instants
+      (including 2026-11-29T03:00:00Z and instants bracketing Beacon sunrise/sunset), storing topocentric alt/az for
+      stars and planets, with a regeneration-identity test
+  out_of_scope:
+    - C code, host C unit tests, and the libdragon N64 ROM (build order steps 2 and 3)
+    - Rendering, constellation lines, artwork, time scrubbing UI, horizon silhouette
+    - JPL Horizons cross-check (network is forbidden; Skyfield is the sole gate)
+    - Proper-motion propagation in the model (fields are parsed and stored, not propagated)
+    - Equation of time and solar semidiameter (deferred)
+    - Per-star fading data, horizon/ridgeline inputs, twilight gradient rendering (deferred)
+    - Atmospheric refraction and nutation models
+    - Planetary light-time correction (skipped, max error documented)
+    - Topocentric parallax for the Moon (geocentric, near-horizon gap documented)
+    - Leap-second table or DUT1 model (DUT1 = 0 assumed)
+    - Packaged/distributed Python package, pip install steps, CI configuration
+    - Accuracy optimisation aimed at 2049 rather than the 2026 first version
+technical_requirements:
+  architecture_constraints:
+    - >-
+      Package lives at src/skymodel/ and is imported without installation: a root conftest.py inserts the src directory
+      into sys.path so pytest from the repository root works from a clean checkout.
+    - Model modules must not import Skyfield. Skyfield appears only in tests/oracle.py and the oracle test files.
+    - >-
+      Module layering is fixed: timeutils -> coordinates -> sun -> moon, planets -> twilight; catalog and observer are
+      leaf modules; tools/generate_vectors.py consumes them all.
+    - >-
+      Model computation must be C-portable. Only scalar floats, plain arithmetic, and static tables written as literal
+      tuples/lists, so step 2 can transliterate them into a MIPS C file with no Python-only constructs in the
+      computation path (no numpy arrays in model signatures, no closures over state); the Observer leaf is a Python-side
+      value object whose three fields transliterate into a C struct or globals.
+    - >-
+      Single-precision emulation is centralised in one helper module (for example src/skymodel/precision.py) exposing
+      f32 rounding plus float32 sin/cos/arctan2/sqrt helpers built on numpy float32 scalars (numpy is installed
+      system-wide per AGENTS.md). Every model angular computation routes through it so float32 behaviour is uniform and
+      measurable.
+    - >-
+      Time bookkeeping (JD, Julian centuries) cannot be float32: a float32 JD near 2.46e6 has about 0.15 day resolution,
+      which destroys the 1 s sidereal requirement. JD and T stay Python float (double) in both the reference model and,
+      in step 2, C double, while all angular and positional arithmetic is float32. This split is recorded in
+      docs/ACCURACY.md as part of the porting contract.
+    - >-
+      No network access anywhere in the build or tests; data/de421.bsp and data/bsc5.dat.gz are committed and read
+      locally.
+    - >-
+      Makefile target names are frozen now (test, vectors, vectors-check, lint, clean) so the C ticket only appends a
+      host-C target instead of restructuring the gate.
+    - 'Tests run in a single command: make test, which must pass from a clean checkout.'
+    - >-
+      Every RA/Dec comparison uses the same frame on both sides: the true-equator-and-equinox of date. The model
+      precesses J2000 positions (stars, and the J2000 ecliptic output of the Sun, Moon and planet formulas) to date, and
+      the oracle uses Skyfield radec(epoch='date'). Skyfield's default radec() is ICRS/J2000, which differs by up to
+      about 0.7 deg at the 1950/2049 ends and must not be compared against of-date model values. Alt/az comparisons
+      are frame-independent.
+  data_model:
+    - >-
+      StarRecord: hr int, name str (Bayer/Flamsteed or DM designation fallback), ra_hours float, dec_degrees float,
+      pm_ra_mas_yr float, pm_dec_mas_yr float, vmag float, bv float or None. pmRA is stored as the catalog's projected
+      cos(dec) dRA/dt converted to mas/yr, matching Skyfield's ra_mas_per_year convention per data/bsc5-readme.txt.
+    - >-
+      Catalog invariants asserted by tests: each gzipped catalog line is exactly 197 characters, 9110 raw lines, and an
+      exact pinned count of valid records produced by the blank-position-or-blank-Vmag rule (the readme's 9096 stars
+      figure is a cross-check, not an assumed constant; the pinned number is recorded from the first measured parse run
+      and any difference from 9096 is documented in the test).
+    - >-
+      BSC5 column slicing is defined by data/bsc5-readme.txt 1-based offsets: HR 1-4, Name 5-14, DM 15-25, RAh 76-77,
+      RAm 78-79, RAs 80-83, DE sign 84, DEd 85-86, DEm 87-88, DEs 89-90, Vmag 103-107, B-V 110-114, pmRA 149-154, pmDE
+      155-160. Slicing uses 0-based Python offsets derived from those numbers, with the readme as the single source of
+      truth.
+    - >-
+      Observer value object: latitude_degrees, longitude_degrees (east-positive, Beacon is -73.9713), elevation_m
+      default 60.0, with cached sin/cos latitude. Module constant BEACON. Longitude sign convention is documented in one
+      place because the LST formula depends on it.
+    - >-
+      KEPLERIAN_ELEMENTS: dict keyed by body name (mercury, venus, earth, mars, jupiter, saturn, uranus, neptune, pluto)
+      mapping to six (value, rate-per-Julian-century) pairs for a, e, I, L, longitude of perihelion, longitude of node,
+      valid 1800.0-2050.0, written as literal tuples so the C port can paste them as a static array. Earth is included
+      because the geocentric vector needs it.
+    - >-
+      LUNAR_TERMS: literal list of (D, M, F, M', lam, sin-coefficient, cos-coefficient) rows from the truncated Meeus
+      chapter 47 tables (largest L'/D'/F'/M/M' periodic terms for longitude and latitude, plus the parallax series).
+    - >-
+      Angle conventions: ra_hours in [0, 24), dec_degrees in [-90, 90], altitude in [-90, 90], azimuth in [0, 360)
+      measured from north through east (the same convention as Skyfield's altaz azimuth).
+    - >-
+      tests/vectors/instants.json: observer block, model_version string, exactly 50 star HR numbers in a deterministic
+      order, exactly 20 ISO-8601 UTC instants.
+    - >-
+      tests/vectors/model_outputs.json: schema integer, tolerances_degrees map (per-quantity C-vs-reference bands
+      loosened toward float32 resolution), and per-instant records containing utc, jd_utc, gmst_hours, lst_hours,
+      twilight, a 50-entry stars array (hr, alt_deg, az_deg), sun (alt_deg, az_deg, distance_au), moon (alt_deg, az_deg,
+      phase, illuminated), and an 8-entry planets array (name, alt_deg, az_deg) ordered mercury, venus, mars, jupiter,
+      saturn, uranus, neptune, pluto.
+  api_contracts:
+    - >-
+      src/skymodel/catalog.py: parse_line(line) -> StarRecord or None; load_catalog(path='data/bsc5.dat.gz') ->
+      list[StarRecord]; by_hr(records, hr) -> StarRecord; brightest(records, n=50) -> list[StarRecord] sorted by vmag
+      ascending with HR ascending as tie-break.
+    - >-
+      src/skymodel/timeutils.py: J2000_JD = 2451545.0; julian_date_from_utc(dt) -> float; jd_to_utc(jd) -> datetime;
+      julian_centuries(jd, epoch_jd=J2000_JD) -> float; gmst_hours(jd_utc) -> float; lst_hours(jd_utc,
+      longitude_degrees) -> float; dut1_seconds(jd_utc) -> float (documented constant policy); normalize_deg(x) ->
+      float.
+    - >-
+      src/skymodel/coordinates.py: unit_vector(ra_hours, dec_degrees); precession_matrix(t_centuries); precess(ra_hours,
+      dec_degrees, jd); altaz_from_equatorial(ra_hours, dec_degrees, lst_hours, latitude_degrees) -> (alt_deg, az_deg);
+      equatorial_from_altaz(...); separation_degrees(ra1, dec1, ra2, dec2); radec_from_vector(x, y, z) -> (ra_hours,
+      dec_degrees) as the single ecliptic/vector-to-equatorial path shared by sun.py, moon.py and planets.py.
+    - >-
+      src/skymodel/sun.py: sun_mean_longitude(jd), sun_mean_anomaly(jd), sun_geocentric_position(jd) -> (ra_hours,
+      dec_degrees), sun_apparent_position(jd) -> (ra_hours, dec_degrees, distance_au), sun_distance_au(jd). Equation of
+      time and semidiameter are out of scope.
+    - >-
+      src/skymodel/moon.py: lunar_arguments(jd), moon_geocentric_position(jd) -> (ra_hours, dec_degrees, distance_km),
+      moon_phase_angle_degrees(jd), illuminated_fraction(jd), moon_age_days(jd), phase_name(jd) -> one of new,
+      waxing-crescent, first-quarter, waxing-gibbous, full, waning-gibbous, last-quarter, waning-crescent.
+    - >-
+      src/skymodel/planets.py: PLANET_NAMES tuple of 8 names; elements_at(name, t_centuries);
+      kepler_eccentric_anomaly(M_rad, e); heliocentric_state_vector(name, jd); planet_geocentric_radec(name, jd) ->
+      (ra_hours, dec_degrees, distance_au); planet_altaz(name, jd, observer).
+    - >-
+      src/skymodel/twilight.py: DAY/CIVIL/NAUTICAL/ASTRONOMICAL/NIGHT constants; HORIZON_DEG = -0.8333; CIVIL_LIMIT =
+      -6.0; NAUTICAL_LIMIT = -12.0; ASTRONOMICAL_LIMIT = -18.0; twilight_class(sun_altitude_degrees);
+      twilight_class_at(jd, observer); twilight_boundaries(utc_date, observer).
+    - >-
+      tests/oracle.py: ephemeris() cached from Loader('data') + load('de421.bsp'); topos() from wgs84.latlon(41.4897,
+      -73.9713, elevation_m=60.0) because skyfield 1.49 has no Observer class; time_at(dt); skyfield_lst_hours(dt) via
+      topos.lst_hours_at; skyfield_altaz(body, dt) using .observe(...).apparent().altaz() with no
+      temperature_C/pressure_mbar so it is unrefracted; skyfield_radec(body, dt); skyfield_star(record,
+      proper_motion=None) able to build skyfield.starlib.Star with pm zeroed; skyfield_illuminated_fraction(dt) via
+      almanac.fraction_illuminated; angular_separation_degrees; skyfield_twilight_class(dt) via
+      almanac.dark_twilight_day; skyfield_sunrise_sunset(dt) via almanac.sunrise_sunset plus searchlib find_discrete.
+    - >-
+      tools/generate_vectors.py CLI: with no arguments it regenerates tests/vectors/model_outputs.json and
+      tests/vectors/instants.json; with --check it regenerates in memory and exits 0 only if the bytes match the
+      committed files, otherwise exits 1 printing the first differing field.
+    - >-
+      Vector serialization contract: JSON with sorted keys, fixed field order per record, angles written with 6 decimal
+      places rounded from the float32 model value, illuminated fraction with 6 decimals, distance_au with 6 decimals,
+      jd_utc with 6 decimals, no timestamps or nondeterministic ordering.
+    - 'Makefile interface: test (lint then vectors-check then pytest), vectors, vectors-check, lint, clean.'
+  security_constraints:
+    - No network egress during tests or vector generation; no pip install, no skyfield data downloads.
+    - Only committed data files are read; no secrets, credentials or tokens appear in code or test data.
+    - Generated vector JSON must not embed absolute host paths or timestamps.
+  performance_constraints:
+    - >-
+      No hard wall-clock budget (interview answer no_constraints), but make test must stay a single reasonable command
+      (minutes, not hours): the DE421 kernel and the 9110-line catalog are loaded once per session through
+      session-scoped fixtures, never per test.
+    - >-
+      Oracle date spreads are bounded (roughly 8-15 instants per quantity, spread 1950-2049 and including
+      2026-11-29T03:00:00Z) rather than brute-force scanning.
+    - >-
+      Model formulas stay cheap enough to transliterate to per-frame use on the VR4300: precession as a 3x3 rotation,
+      truncated lunar series, no iterative heavy solvers beyond a few Newton steps for Kepler's equation.
+  reliability_constraints:
+    - >-
+      Vector generation is byte-deterministic: fixed instant list, fixed 50-star selection with HR tie-break, sorted
+      JSON keys, fixed decimal formatting. Re-running the generator on the same input produces identical bytes.
+    - >-
+      Julian date helpers are proleptic-Gregorian and correct across 1950-2049; DE421 covers 1900-2050 so no oracle call
+      extrapolates.
+    - >-
+      Every tolerance assertion also records the measured worst error (assertion message and docs/ACCURACY.md table row)
+      so accuracy is observable rather than assumed.
+    - >-
+      Planet accuracy is asserted per body with a separate worst-error assertion for each of the 8 bodies, so a
+      Uranus/Neptune regression is visible rather than averaged away by the inner planets.
+    - Standish Keplerian elements are only claimed valid for 1800.0-2050.0, matching the test date range.
+  error_handling_rules:
+    - >-
+      Catalog records with blank position fields or blank V magnitude parse to None and are skipped, never raised on
+      (the 14 retained novae/extragalactic entries per data/bsc5-readme.txt Note (1)).
+    - >-
+      Records missing only B-V are kept with bv None; records with a blank proper motion field keep 0.0 rather than
+      being skipped.
+    - >-
+      Catalog bytes are decoded leniently (latin-1 or errors='replace') so a stray historic control character (readme
+      note on HR 6397) cannot crash an unrelated record.
+    - Lines whose length is not 197 are counted and reported by the catalog count test rather than silently dropped.
+    - >-
+      Orbit/phase functions must not raise for any instant inside 1950-2049; out-of-range instants raise ValueError
+      naming the range.
+    - >-
+      generate_vectors.py --check fails with a nonzero exit and a readable first-differing-field diff; it never
+      auto-overwrites committed vectors in check mode.
+    - >-
+      Near-horizon comparison gaps (missing refraction, geocentric Moon parallax) are absorbed by documented allowances
+      recorded in docs/ACCURACY.md rather than by deleting test points or skipping tests. No test may be silently
+      skipped or xfailed.
+    - If ruff is not importable, make lint fails loudly with an explanatory message instead of passing vacuously.
+  tooling_assumptions:
+    - >-
+      python3 3.11 with skyfield 1.49, numpy and pytest installed system-wide (per AGENTS.md); no venv is required and
+      none is created by make test.
+    - >-
+      make is available for the top-level gate; gcc/make exist for the later host C tests but are not used by this
+      ticket.
+    - >-
+      Ruff 0.14.5 is installed system-wide in the agent container (confirmed by the operator) and is invoked as
+      python3 -m ruff; make lint must still fail loudly if it is missing.
+    - >-
+      skyfield 1.49 exposes no Observer class; the observer is wgs84.latlon(...) (Topos/GeographicPosition), which also
+      provides lst_hours_at for the sidereal oracle.
+    - libdragon at /opt/libdragon and the N64 toolchain exist but are unused in this ticket.
+    - No emulator is installed; nothing in this ticket is validated on console.
+epics:
+  - id: EPIC-1
+    title: Repository scaffolding, single test gate and documentation
+    objective: >-
+      Create the layout, Makefile gate, lint step and documentation that every later step builds on, so make test is the
+      single documented entry point from a clean offline checkout.
+    implementation_steps:
+      - >-
+        Create tools/, src/skymodel/, tests/, tests/vectors/ and docs/ directories with src/skymodel/__init__.py
+        exposing the model modules and a version string used by the vector header.
+      - >-
+        Add conftest.py at the repository root that prepends the src directory to sys.path and defines session-scoped
+        fixtures for the loaded catalog, BEACON, and a lazily built oracle handle.
+      - >-
+        Add src/skymodel/precision.py with float32 rounding and float32 trig/atan2/sqrt helpers built on numpy scalars,
+        and a documented note that JD/T remain double.
+      - >-
+        Add the top-level Makefile with lint, vectors, vectors-check, test and clean targets, where test depends on lint
+        and vectors-check and then runs pytest -q tests with no network access.
+      - >-
+        Amend .gitignore so committed test-vector JSON stays tracked while build/, *.z64/*.v64/*.n64/*.dfs/*.elf,
+        __pycache__, *.pyc, .pytest_cache/, .venv/, *.o and *.d remain ignored.
+      - Rewrite README.md with Commands, Layout, Accuracy and Ignored-effects sections linking docs/ACCURACY.md.
+    user_stories:
+      - id: US-1
+        title: One offline command runs the whole test gate
+        acceptance_criteria:
+          - make test succeeds from a clean checkout with no network and no install step.
+          - make test runs ruff over src, tools and tests before pytest, and fails if either fails.
+          - make test runs the vector regeneration check before the pytest suite.
+          - make clean removes build artifacts and caches without deleting committed vectors.
+        implementation_steps:
+          - >-
+            Define variables for the interpreter and pytest invocation (python3 -m pytest) so the gate does not depend
+            on a console script being on PATH.
+          - >-
+            Implement lint as python3 -m ruff check src tools tests with a companion ruff configuration file fixing line
+            length (about 100) and rule selection; make lint must fail loudly if the ruff module is missing.
+          - >-
+            Implement test as the dependency chain lint then vectors-check then pytest -q tests, and mark targets
+            .PHONY.
+          - Keep the target list extensible so the C ticket can append test-c without editing existing targets.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests
+      - id: US-2
+        title: README and accuracy document state the model contract
+        acceptance_criteria:
+          - README.md lists make test, make vectors, make vectors-check, make lint and a single-file pytest invocation.
+          - >-
+            README.md maps src/skymodel modules to their model responsibilities and names tests/vectors/ as the C-port
+            contract.
+          - >-
+            docs/ACCURACY.md contains a table with a tolerance column, a measured-worst column, the oracle used and
+            notes for stars, Sun, Moon, planets (per body), LST, illuminated fraction and sunrise/sunset time.
+          - >-
+            Both documents state the ignored effects: refraction, nutation, planetary light-time, topocentric lunar
+            parallax, DUT1 = 0, proper-motion propagation, and the -0.8333 deg horizon convention, plus the formula
+            sources (Meeus ch. 25 truncated, Meeus ch. 47 truncated, Standish Keplerian elements 1800-2050).
+        implementation_steps:
+          - >-
+            Write docs/ACCURACY.md with the tolerance table first and fill the measured-worst column from the oracle
+            runs, recording any justified looser tolerance (LST under DUT1 = 0, sunrise/sunset at 120 s).
+          - >-
+            Replace the placeholder README status section with Commands, Layout, Accuracy and Ignored-effects sections,
+            referencing docs/PLAN.md and AGENTS.md.
+          - >-
+            Record the float32/double split (angular math float32, JD and Julian centuries double) in docs/ACCURACY.md
+            as part of the porting contract.
+          - Add ruff configuration and a lint section to README so later agents inherit the style gate.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - lint
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test
+  - id: EPIC-2
+    title: Bright Star Catalog parsing
+    objective: >-
+      Turn data/bsc5.dat.gz into typed star records with an explicit validity rule, pinned by tests on well-known stars,
+      so downstream precession, alt/az and vector generation consume one clean record type.
+    implementation_steps:
+      - >-
+        Open data/bsc5.dat.gz with gzip, split on newlines, drop empty trailing lines, decode each record leniently, and
+        assert the 197-character record length.
+      - >-
+        Slice fields using 0-based offsets derived from data/bsc5-readme.txt and keep the readme offsets as comments
+        next to each slice.
+      - >-
+        Implement one explicit validity check (J2000 RAh/RAm/RAs and DE fields present, and Vmag present) that returns
+        None otherwise.
+      - >-
+        Convert RAh/RAm/RAs to decimal hours and DEd/DEm/DEs plus the sign column to signed decimal degrees; convert
+        pmRA/pmDE arcsec per year to mas per year.
+      - Implement by_hr and brightest with vmag ascending then HR ascending tie-break for deterministic selection.
+      - >-
+        Write tests/test_catalog.py covering the four named stars, the pinned valid count, the blank-position skip,
+        ranges, and deterministic brightest selection.
+    user_stories:
+      - id: US-3
+        title: Parse the catalog into typed records and skip non-stellar entries
+        acceptance_criteria:
+          - >-
+            load_catalog returns several thousand StarRecord objects, not 9110, because entries with blank position or
+            blank V magnitude are skipped.
+          - A record with blank position fields returns None from parse_line rather than raising.
+          - A record with blank B-V but valid position and V magnitude is kept with bv None.
+          - Every returned record has finite ra_hours in [0, 24) and dec_degrees in [-90, 90] and a finite vmag.
+          - >-
+            The valid-record count equals a constant pinned in the test, cross-checked against the readme's 9096 figure
+            with any difference documented.
+        implementation_steps:
+          - Implement load_catalog reading the whole gzip member once so tests can cache it in a session fixture.
+          - >-
+            Implement parse_line as pure slicing plus float conversion, catching only blank-field cases; a malformed
+            numeric in an otherwise populated field must raise so data corruption is visible.
+          - >-
+            Add a raw-line counter and a skipped-record HR list to a debug helper used by the count test to report which
+            HRs were skipped.
+          - >-
+            Store pmRA as the projected cos(dec) dRA/dt in mas/yr unchanged in sign, matching Skyfield's ra_mas_per_year
+            convention.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_catalog.py
+      - id: US-4
+        title: Known stars pin the column slicing
+        acceptance_criteria:
+          - >-
+            HR 2491 parses with name Sirius, V magnitude near -1.46, B-V near 0.00, RA near 06h45m08.9s and Dec near -16
+            deg 42' 58".
+          - HR 424 parses with V magnitude near 1.98 and nonzero proper motion in both components.
+          - HR 7001 parses with V magnitude near 0.03 and B-V near 0.00.
+          - HR 2061 parses with name Betelgeuse, V magnitude near 1.2 and B-V near 1.7.
+          - >-
+            Position assertions are within the catalog's own precision (0.1 s of RA, 1 arcsec of Dec) and magnitude
+            assertions within 0.01 mag.
+          - >-
+            brightest(records, 50) is stable across runs and returns non-decreasing V magnitude with HR as the
+            tie-break.
+        implementation_steps:
+          - >-
+            Express each expected position as hours/minutes/seconds converted to decimal degrees of comparison so the
+            tolerance is explicit next to the assert.
+          - Assert by_hr lookups directly rather than scanning lists, so a mis-sliced HR column fails immediately.
+          - >-
+            Add a test that name falls back to the DM designation when the Name column is blank, since the vector star
+            set includes designation-only stars.
+          - Add a determinism test comparing two brightest() calls and asserting identical HR sequences.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_catalog.py
+                - -k
+                - sirius or polaris or vega or betelgeuse or brightest
+  - id: EPIC-3
+    title: Time and coordinate spine (JD, sidereal time, precession, alt/az)
+    objective: >-
+      Provide the shared time and coordinate machinery every body model and the vector generator depends on, validated
+      against Skyfield's sidereal time and star positions.
+    implementation_steps:
+      - >-
+        Implement calendar-aware julian_date_from_utc/jd_to_utc for the proleptic Gregorian calendar over 1950-2049,
+        with jd_to_utc(julian_date_from_utc(dt)) == dt tested at hour and second granularity.
+      - >-
+        Implement gmst_hours with the Astronomical Almanac / IAU 2000 form (Earth rotation angle 0.7790572732640 +
+        0.00273781191135448 d plus the precession-in-RA polynomial in arcseconds) and lst_hours adding east-positive
+        longitude, both normalized to [0, 24).
+      - >-
+        Implement dut1_seconds as the documented policy function returning 0.0, referenced from the docstrings of
+        gmst_hours and lst_hours.
+      - >-
+        Implement precession as an explicit 3x3 rotation (IAU 2006 pA/WA half-angle form, or the classic
+        zeta_A/z_A/theta_A equivalent) applied to the ICRS unit vector, then converted back to RA/Dec.
+      - >-
+        Implement altaz_from_equatorial with the north-through-east azimuth convention matching Skyfield altaz, plus the
+        inverse, separation_degrees, and the shared radec_from_vector helper that sun.py, moon.py and planets.py use to
+        turn ecliptic vectors into RA/Dec with one obliquity rotation (23.439291 - 0.0130042 T deg).
+      - >-
+        Define observer.py with the Observer value object, BEACON constant, and a docstring stating the east-negative
+        longitude convention that lst_hours depends on; its fields are what step 2 transliterates into a C struct.
+      - >-
+        Apply the float32 helper to all angular arithmetic in these modules while keeping JD and Julian centuries
+        double.
+    user_stories:
+      - id: US-5
+        title: Julian date and sidereal time helpers meet the 1 second oracle bound or record a justified looser one
+        acceptance_criteria:
+          - >-
+            julian_date_from_utc(2026-11-29T03:00:00Z) equals 2461373.625 within 1e-6 day, and jd_to_utc round-trips
+            exactly.
+          - gmst_hours and lst_hours return values in [0, 24) for every instant in the 1950-2049 test spread.
+          - >-
+            lst_hours for BEACON differs from skyfield topos.lst_hours_at by at most 1.0 s, or the measured worst value
+            is asserted within a looser bound that docs/ACCURACY.md justifies by the DUT1 = 0 policy.
+          - The measured worst sidereal error is printed in the assertion message and written into docs/ACCURACY.md.
+        implementation_steps:
+          - >-
+            Compute d as jd_utc - J2000_JD and evaluate the GMST polynomial in double, converting the arcsecond
+            precession polynomial terms once into hours.
+          - >-
+            Compare against skyfield by calling topos.lst_hours_at(t) built from the same UTC instant, and also compute
+            the DUT1 contribution so a >1 s gap is attributed to UT1-UTC rather than to the polynomial.
+          - >-
+            Keep the date spread bounded (about 10 instants including 2026-11-29T03:00:00Z, a 1950 and a 2049 endpoint,
+            and two solstice/equinox dates).
+          - >-
+            Record the tolerance as a named constant TOL_LST_SECONDS in tests/test_oracle_stars.py next to the measured
+            value.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_oracle_stars.py
+                - -k
+                - lst
+      - id: US-6
+        title: Precessed J2000 star positions and alt/az match Skyfield within 0.05 deg
+        acceptance_criteria:
+          - >-
+            For the sampled bright BSC5 stars (about 20 HR anchors including 2491, 424, 7001, 2061) and the 1950-2049
+            date spread (including 2026-11-29T03:00:00Z), our precessed RA/Dec differ from the Skyfield comparison by
+            less than 0.05 deg.
+          - >-
+            Our topocentric alt/az for the same stars differ from unrefracted Skyfield altaz by less than 0.05 deg at
+            altitudes above 10 deg, with near-horizon residuals recorded rather than failed.
+          - 'Azimuth sign convention matches Skyfield: a body due north reads near 0 deg and due east near 90 deg.'
+          - >-
+            The oracle star comparison uses Skyfield Star built with proper motion zeroed to isolate precession, and a
+            second comparison with proper motion on records the residual in docs/ACCURACY.md.
+          - The measured worst star error is written per date into docs/ACCURACY.md and asserted in the test message.
+        implementation_steps:
+          - >-
+            Build the Skyfield star in tests/oracle.py via skyfield.starlib.Star(ra_hours, dec_degrees, ra_mas_per_year,
+            dec_mas_per_year, epoch=T0) with a proper_motion flag so the zeroed and real-pm comparisons share one
+            helper.
+          - >-
+            Compare RA/Dec with angular_separation_degrees and alt/az with skyfield_altaz (no temperature/pressure so
+            Skyfield is unrefracted), taking the maximum over dates x stars as the reported worst error.
+          - >-
+            Define SAMPLE_HRS and DATES_UTC as module constants so the same spread is reused by the vector generator and
+            the other oracle files.
+          - >-
+            Record the tolerance as TOL_STARS_DEG = 0.05 in tests/test_oracle_stars.py next to the measured value, and
+            add a note test asserting that refraction and nutation are excluded so a near-horizon altitude bias is
+            understood rather than chased.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_oracle_stars.py
+  - id: EPIC-4
+    title: Sun, Moon, planets and twilight model with oracle validation
+    objective: >-
+      Implement the remaining cheap body models and the twilight classification, each validated against Skyfield at its
+      stated tolerance, so the model covers everything the vector generator and later rendering steps consume.
+    implementation_steps:
+      - >-
+        Implement sun.py with geometric mean longitude, mean anomaly, equation of centre, apparent longitude carrying
+        the -0.0047 deg nutation/aberration term, obliquity 23.439291 - 0.0130042 T, and distance in AU, exposing the
+        intermediate terms so the C port knows what to carry in float.
+      - >-
+        Implement moon.py with lunar arguments Lp/D/F/M/Mp, the truncated LUNAR_TERMS table (largest periodic terms for
+        longitude, latitude and parallax), geocentric RA/Dec plus distance from the parallax, and phase quantities
+        derived from the Sun-Moon elongation.
+      - >-
+        Implement planets.py with the KEPLERIAN_ELEMENTS table (8 bodies plus Earth), elements_at, a float32 Newton
+        iteration for E = M + e sin E, heliocentric rectangular coordinates, geocentric subtraction of Earth, and
+        planet_altaz; light-time correction is skipped and the resulting error measured.
+      - >-
+        Implement twilight.py with the -0.8333 / -6 / -12 / -18 deg thresholds, twilight_class_at, and
+        twilight_boundaries returning the ordered night -> astronomical -> nautical -> civil -> day sequence.
+      - >-
+        Write tests/test_twilight.py as fast pure-unit boundary tests independent of the oracle, plus the composed
+        Beacon class checks.
+      - >-
+        Write tests/test_oracle_sun_moon.py and tests/test_oracle_planets.py with per-quantity and per-body tolerances
+        and measured worst errors recorded into docs/ACCURACY.md.
+    user_stories:
+      - id: US-7
+        title: Sun position and twilight classification match Skyfield
+        acceptance_criteria:
+          - >-
+            sun_apparent_position RA/Dec and Beacon alt/az differ from unrefracted Skyfield by less than 0.05 deg over
+            the 1950-2049 date spread including 2026-11-29T03:00:00Z, with the measured worst recorded.
+          - >-
+            twilight_class is exactly day, civil, nautical, astronomical or night at test altitudes just above and just
+            below -0.8333, -6, -12 and -18 deg, with no ambiguous band at a boundary value.
+          - twilight_class_at(BEACON, 2026-11-29T03:00:00Z) is night and a Beacon local-noon instant is day.
+          - >-
+            twilight_boundaries returns the monotonically ordered sequence night, astronomical, nautical, civil, day,
+            which build order step 5's gradient depends on.
+          - >-
+            Our geometric Sun crossing of -0.8333 deg at Beacon agrees with skyfield sunrise_sunset / find_discrete
+            crossings within a documented 120 s tolerance, and the measured worst offset is recorded.
+        implementation_steps:
+          - >-
+            Compare Sun altitude at the Skyfield-derived crossing instants (evaluating our model at the Skyfield time)
+            rather than solving our own crossing, because it is numerically more robust and isolates the model error.
+          - >-
+            Keep the 34 arcmin refraction convention offset as a documented allowance: assert categorical twilight
+            equality only at instants clear of the band edges, and record edge disagreements in docs/ACCURACY.md.
+          - Name the tolerances TOL_SUN_DEG = 0.05 and TOL_SUNRISE_SECONDS = 120 in tests/test_oracle_sun_moon.py.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_twilight.py
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_oracle_sun_moon.py
+                - -k
+                - sun or twilight or sunrise
+      - id: US-8
+        title: Moon position, illuminated fraction and phase name match Skyfield
+        acceptance_criteria:
+          - >-
+            moon_geocentric_position RA/Dec differ from Skyfield's geocentric Moon by less than 0.3 deg over the date
+            spread, with the measured worst recorded and the near-horizon parallax gap documented rather than chased.
+          - >-
+            illuminated_fraction agrees with skyfield almanac.fraction_illuminated within 0.005, computed from the
+            Sun-Moon elongation as (1 - cos(phase angle)) / 2.
+          - >-
+            phase_name returns one of the eight names and is exercised across a full synodic cycle, including a new and
+            a full moon inside the test date spread near 2026-11-29.
+          - moon_age_days increases monotonically across a synodic month and resets at new moon.
+        implementation_steps:
+          - >-
+            Truncate the Meeus ch. 47 longitude/latitude/parallax tables to the largest D/M/F/M/M' terms and paste them
+            as the LUNAR_TERMS literal list with the term count recorded in docs/ACCURACY.md.
+          - >-
+            Rotate the truncated ecliptic result to RA/Dec through coordinates.radec_from_vector so Moon and planets
+            share one obliquity path, and convert the parallax series to distance in km.
+          - >-
+            Compare illuminated fraction with almanac.fraction_illuminated(eph, moon, t) and phase angle with
+            almanac.phase_angle, recording the sign convention the C port must reproduce.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_oracle_sun_moon.py
+                - -k
+                - moon or phase or illuminated
+      - id: US-9
+        title: Mercury through Neptune plus Pluto stay within 0.5 deg with per-body error records
+        acceptance_criteria:
+          - >-
+            For each of mercury, venus, mars, jupiter, saturn, uranus, neptune and pluto separately, geocentric RA/Dec
+            differ from Skyfield DE421 apparent RA/Dec by less than 0.5 deg across 8-12 dates spanning 1950-2049
+            including 2026-11-29T03:00:00Z.
+          - >-
+            Each body has its own assertion and its own measured worst error row in docs/ACCURACY.md, so an outer-planet
+            regression cannot be averaged away by the inner planets.
+          - >-
+            planet_altaz at Beacon agrees with unrefracted Skyfield altaz within the same bound above 10 deg altitude,
+            with the light-time omission quantified as a documented residual.
+          - >-
+            kepler_eccentric_anomaly converges to better than 1e-6 rad in float32 for e up to Mercury's about 0.2056
+            over 0 to 2 pi mean anomaly, in under 10 Newton iterations.
+        implementation_steps:
+          - >-
+            Evaluate Earth from the same KEPLERIAN_ELEMENTS table to build the geocentric vector, and assert the table
+            keys and rate units match the data_model definition so the C port can paste it verbatim.
+          - >-
+            Run a dedicated Kepler-solver convergence test (tests/test_oracle_planets.py) because this is the piece most
+            sensitive to single-precision iteration in build order step 2.
+          - Record per-body worst errors as TOL_PLANET_DEG = 0.5 with the measured value printed per body.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_oracle_planets.py
+  - id: EPIC-5
+    title: Deterministic test vectors for the C port
+    objective: >-
+      Emit committed, byte-stable vector files that let build order step 2 validate its single-precision C port without
+      Python, network, or knowledge of the model internals, and prove by test that regeneration is identical.
+    implementation_steps:
+      - >-
+        Implement tools/generate_vectors.py with a fixed 20-entry INSTANTS list (including 2026-11-29T03:00:00Z,
+        1950/2049 endpoints and instants bracketing Beacon sunrises and sunsets), deterministic 50-star selection, and a
+        --check mode.
+      - >-
+        Emit tests/vectors/instants.json (inputs) and tests/vectors/model_outputs.json (float32 model outputs) and
+        commit both.
+      - >-
+        Write tests/test_vectors.py that regenerates into a temporary location, byte-compares, and validates schema,
+        counts, ranges and the mandatory instant.
+    user_stories:
+      - id: US-10
+        title: Generator emits the committed float32 vector contract
+        acceptance_criteria:
+          - >-
+            tests/vectors/instants.json records the observer (41.4897, -73.9713, 60 m), a model_version string, exactly
+            50 star HR numbers in deterministic order, and exactly 20 ISO-8601 UTC instants including
+            2026-11-29T03:00:00Z.
+          - >-
+            tests/vectors/model_outputs.json carries, per instant: utc, jd_utc, gmst_hours, lst_hours, twilight class, a
+            50-entry stars array (hr, alt_deg, az_deg), sun (alt_deg, az_deg, distance_au), moon (alt_deg, az_deg,
+            phase, illuminated), and an 8-entry planets array in mercury, venus, mars, jupiter, saturn, uranus, neptune,
+            pluto order.
+          - >-
+            Stars and planets are stored as topocentric alt/az (RA/Dec, GMST/LST and the rotation precomputed) so the C
+            test only reads numbers, consistent with the CFU1 decision.
+          - >-
+            Values are produced by the float32 reference model and written with 6 fixed decimals; a tolerances_degrees
+            map gives the per-quantity C-vs-reference band instead of demanding bit equality.
+          - No timestamps, absolute host paths, or unordered keys appear in either file.
+        implementation_steps:
+          - >-
+            select_stars uses brightest(records, 50) so the HR set is derived from the catalog, not hand-written, and is
+            recorded in instants.json for auditing.
+          - >-
+            build_instant_outputs calls the model exactly as the C port must: JD and T in double, all angular and
+            positional math through precision.py float32 helpers.
+          - >-
+            write_json canonicalises: sorted keys, fixed field order per record, fixed decimal formatting via explicit
+            format strings, then write the two files.
+          - Run make vectors once and commit the generated JSON files (small, diffable, allowed by AGENTS.md).
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - tools/generate_vectors.py
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - tools/generate_vectors.py
+                - --check
+      - id: US-11
+        title: Regeneration is byte-identical and the vector schema is validated
+        acceptance_criteria:
+          - >-
+            Regenerating into a temporary directory yields bytes identical to the committed model_outputs.json and
+            instants.json, failing with a readable first-differing-field diff otherwise.
+          - >-
+            Structural assertions pass: schema and model_version present, exactly 20 instants, exactly 50 star entries
+            per instant, all 8 planet names present, ra/alt/az in range, floats serialised to the documented precision.
+          - The mandatory instant 2026-11-29T03:00:00Z and the four named bright HRs are present in the vectors.
+          - >-
+            make vectors-check runs as part of make test, so a model change that silently shifts the vectors fails the
+            gate.
+        implementation_steps:
+          - >-
+            Implement the check by calling the generator's build function into memory (or a tmp_path write) and
+            comparing canonical_bytes, so no committed file is ever overwritten by a test.
+          - Compare field-by-field to produce a diff message naming the first differing instant, quantity and HR.
+          - Assert instants.json lists exactly the documented instant set so the vector set cannot drift silently.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_vectors.py
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - vectors-check
+risks:
+  - >-
+    DUT1 = 0 (no leap-second table or DUT1 model) can push the sidereal comparison past the 1 s bound near real epochs;
+    accepted by interview answer assume_dut1_zero and recorded as a justified looser tolerance in docs/ACCURACY.md
+    rather than chased.
+  - >-
+    Moon is geocentric and planets have no light-time correction, so the Moon near the horizon (about 1 deg parallax)
+    and the outer planets near the 0.5 deg bound are the likely accuracy failures; both are measured and documented per
+    body.
+  - >-
+    The float32 reference model adds quantization (about 1e-5 deg for angles, worse for Kepler iteration) on top of the
+    formula error, so oracle tolerances must absorb float32 noise and the vector tolerances_degrees bands are set from
+    float32 resolution rather than tight float64 comparisons.
+  - >-
+    Proper-motion propagation is deliberately omitted for the 2026 first version, so high-proper-motion stars drift
+    against Skyfield late in the date range; the residual is measured and documented, not hidden.
+  - >-
+    The exact valid-record count after the blank-position-or-blank-Vmag skip is unknown until the first parse run; if it
+    differs from the readme's 9096 the pinned test constant and the test comment are the source of truth.
+  - >-
+    The -0.8333 deg horizon convention bundles refraction that our unrefracted Sun does not have, so sunrise/sunset
+    crossings differ by up to about 2 minutes; this is the documented 120 s tolerance, and twilight-class edge
+    disagreements are recorded rather than treated as failures.
+  - >-
+    The exact truncation of the Meeus ch. 47 lunar series decides whether the Moon lands near 0.05 deg or near the 0.3
+    deg bound; the term count is recorded in docs/ACCURACY.md so a later change is visible.
+approval:
+  approved_by: ''
+  approved_at: ''
