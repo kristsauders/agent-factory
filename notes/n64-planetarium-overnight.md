@@ -112,3 +112,7 @@ data; two read-only offline probes (catalog record lengths, Skyfield loading DE4
   LoopTroop retried setup 5 times over 36 min (each run hit the same probe) and then blocked. Nothing was wrong with
   the environment. Fix: tested the corrected probe in the container (`.position.au`), retried, saved the corrected
   plan through the API (this moved it back to approval), and re-approved.
+- **Factory-wide council changed at your request (Nov 29, ~07:50 EST).** LoopTroop profile: council =
+  strata-flashnext + strata-inkling + ornith35, quorum 2 (was 5 members, quorum 3). The response limit stays 1 h
+  because LoopTroop's profile caps it at 1 h; the N64P project override keeps 2 h. Committed and pushed in factory
+  commit 8397982 (README + `configs/looptroop-profile.json`); container and notes changes in cfdea6c.
