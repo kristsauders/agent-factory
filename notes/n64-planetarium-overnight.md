@@ -116,3 +116,12 @@ data; two read-only offline probes (catalog record lengths, Skyfield loading DE4
   strata-flashnext + strata-inkling + ornith35, quorum 2 (was 5 members, quorum 3). The response limit stays 1 h
   because LoopTroop's profile caps it at 1 h; the N64P project override keeps 2 h. Committed and pushed in factory
   commit 8397982 (README + `configs/looptroop-profile.json`); container and notes changes in cfdea6c.
+- **Paused for game mode (Nov 29, 07:57 EST)** at your request: 13/24 beads done, `sun-model` was mid-step (will need Retry/continue after `game-mode off`).
+- **Review policy changed at your request (Nov 29, while paused).** The 19 per-task reviews on N64P-1 cost ~2.5 h
+  (reviews plus Flash-Next re-reading its context after each swap). 10 found nothing, 3 had small notes and 3 asked
+  for changes; the only notable catch was a test-isolation bug in conftest. No astronomy errors (the Skyfield
+  checks catch those). Now: `configs/opencode/AGENTS.md` says reviews happen only on request (standalone OpenCode and
+  LoopTroop alike); the reviewer may run lint (`make lint`, `python3 -m ruff`, …); every LoopTroop ticket gets one
+  final whole-ticket review task, added by Claude when approving its beads. N64P-1's beads are locked, so Claude runs
+  that review before merging.
+- **Reviewer model is now strata-hy4** (your choice, Nov 29): the `reviewer` agent runs on Hy4-Flash (100% on the hard evals, ~25 min per review) instead of Muse, which stays as a spare.

@@ -90,7 +90,7 @@ models:
 
   # Independent reviewer from a different family: Meta Muse Glimmer 30B + DFlash drafter, 3090 only, 128K. ~57-68 tok/s.
   "reviewer":
-    name: "Muse Glimmer 30B Q4_K_M · 128K · reviewer"
+    name: "Muse Glimmer 30B Q4_K_M · 128K · spare (was reviewer)"
     cmd: |
       ${server} -m ${models}/Muse-Glimmer-30B-GGUF/Muse-Glimmer-30B-KQuant-17GB-Q4_K_M.gguf
       -md ${models}/Muse-Glimmer-30B-GGUF/dflash-Muse-Glimmer-30B-Q4_K_M.gguf -ngld 99
@@ -235,7 +235,7 @@ models:
   # Downloaded Nov 27 with `strata install --no-start`, so it uses setup's run config, not a launch profile.
   # Nov 28 evals: perfect on all three hard tasks but slow (~11 tok/s): the `architect` (planning, second opinion).
   "strata-hy4":
-    name: "Tencent Hy4-Flash SQ-64 on Strata · 128K · 3090 + RAM + SSD · architect"
+    name: "Tencent Hy4-Flash SQ-64 on Strata · 128K · 3090 + RAM + SSD · architect / reviewer"
     cmd: >-
       ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-hy4-flash-sq-64.json
       --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5

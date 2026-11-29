@@ -139,7 +139,7 @@
           }
         },
         "reviewer": {
-          "name": "reviewer \u00b7 Muse Glimmer 30B Q4_K_M \u00b7 128K (3090)",
+          "name": "reviewer \u00b7 Muse Glimmer 30B Q4_K_M \u00b7 128K (3090) \u00b7 spare (was reviewer)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -367,7 +367,7 @@
           }
         },
         "strata-hy4": {
-          "name": "strata-hy4 \u00b7 Tencent Hy4-Flash SQ-64 on Strata \u00b7 128K (3090 + RAM) \u00b7 architect",
+          "name": "strata-hy4 \u00b7 Tencent Hy4-Flash SQ-64 on Strata \u00b7 128K (3090 + RAM) \u00b7 architect / reviewer",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,

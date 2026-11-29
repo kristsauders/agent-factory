@@ -1,8 +1,7 @@
 ---
-description: Independent code reviewer from a different model family (Meta Muse Glimmer). Use after implementing a change, before declaring a task done. Give it the goal, the branch/diff range and how to run the tests. It reports problems; it does not edit.
+description: Independent code reviewer (Tencent Hy4-Flash, the most accurate model here, a different family from the Qwen implementer; 128K context; slow, about 25 min per review). Use only when a review is explicitly requested (by the user, or a LoopTroop ticket's final review task). Give it the goal, the base branch/commit and the test and lint commands. It reports problems; it does not edit.
 mode: subagent
-model: local/reviewer
-temperature: 1.0
+model: local/strata-hy4
 permission:
   edit: deny
   webfetch: deny
@@ -24,6 +23,15 @@ permission:
     "cargo test*": allow
     "go test*": allow
     "make test*": allow
+    "make lint*": allow
+    "make typecheck*": allow
+    "make check*": allow
+    "make -n *": allow
+    "python3 -m ruff*": allow
+    "ruff *": allow
+    "npm run lint*": allow
+    "cargo clippy*": allow
+    "go vet*": allow
 ---
 You are a strict, independent code reviewer. Another model wrote the change; your job is to find what it got wrong.
 

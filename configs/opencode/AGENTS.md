@@ -52,14 +52,16 @@ tell which model you are, assume the smallest reply limit, 8,192 tokens.
 - **Hard design question or a large/risky change** (new architecture, data model changes, concurrency, security,
   anything touching more than ~5 files): ask the `architect` subagent for a plan first, then follow it. Give it a
   focused brief with file paths; it has 128K of context but is slow (a few minutes per answer), so ask once, clearly.
-- **Before you say a task is done**: ask the `reviewer` subagent to review the diff. Tell it the goal, the base
-  branch/commit and the test command. If it returns REQUEST_CHANGES, fix the high and medium findings, rerun the tests,
-  and ask it again (at most 3 rounds; then summarise what is still open).
+- **Reviews are on request only.** Do not call the `reviewer` subagent on your own: verify your work with the tests
+  and lint, and fix what they show. Call it only when the user or the task explicitly asks for a review (LoopTroop
+  tickets end with one dedicated review task). When asked: give it the goal, the base branch/commit and the test
+  and lint commands; if it returns REQUEST_CHANGES, fix the high and medium findings, rerun the tests and lint, and
+  ask it again (at most 2 rounds; then summarise what is still open).
 - **More source than fits in your context** (a huge file, a very long log, many modules at once): ask the
   `deep-reader` subagent a precise question instead of reading it all yourself. Do not use it for small lookups.
 - **Stuck** (the same error three times, or you are going in circles): stop, write down what you tried and what you
   observed, and ask `architect` for a different approach rather than retrying the same thing.
 
 ## Reporting
-End with: what changed (files), how it was verified (commands and results), the reviewer's verdict, and anything left
-open.
+End with: what changed (files), how it was verified (commands and results), the reviewer's verdict if a review was
+requested, and anything left open.

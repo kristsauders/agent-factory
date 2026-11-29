@@ -52,7 +52,7 @@ then open the `localhost` links on the Mac.
 | `coder-solo` | Qwen3.8-27B Q4_K_XL + MTP | 96K | 3090 | ~47 tok/s | worker that leaves the 2070S free for `helper` |
 | `coder-long` | Qwen3.8-27B Q4_K_XL + MTP | 262K | both (nearly full) | ~50 @8K, ~25 @200K | only for huge contexts |
 | `planner` | Qwen3.8-27B Q8_0 | 32K | both | ~20 tok/s | planning, max precision, xhigh reasoning |
-| `reviewer` | Muse Glimmer 30B Q4_K_M + DFlash | 128K | 3090 | ~57–68 tok/s | independent reviewer (different family) |
+| `reviewer` | Muse Glimmer 30B Q4_K_M + DFlash | 128K | 3090 | ~57–68 tok/s | spare; was the `reviewer` agent until Nov 29 |
 | `helper` | Qwen3.5-9B Q4_K_XL | 64K | 2070S | ~56 tok/s | OpenCode titles, summaries and `explore`; stays loaded next to the Strata models |
 | `bolt` | Nemotron 3.5 Bolt 74B-A9B (NVIDIA 2-bit 24GB build) + LiLiCorr drafter | 128K | both (85/15) | 84 tok/s | spare; second reviewer (NVIDIA family; left the council Nov 29) |
 | `ornith35` | Ornith-1.5 35B-A3B Q6_K (Qwen3.5-based MoE) | 128K | both (auto-fit) | 101 tok/s, prompt ~2190 tok/s | council member; fallback implementer (was main implementer Nov 23–28) |
@@ -62,7 +62,7 @@ then open the `localhost` links on the Mac.
 | `inkling` | Inkling 2 Mini Q8_K_XL (looped MoE), llama.cpp b12651 | 32K | both | ~15 tok/s, prompt ~280 tok/s: too slow for now | candidate; recheck when llama.cpp optimizes looped models |
 | `strata-inkling` | Inkling 2 Mini SQ-20 on **Strata** (26B, 3.4B active) | 64K | 3090 | 62 tok/s | LoopTroop council member (Thinking Machines family); 98% on the hard evals in 40 min |
 | `strata-flashnext` | Qwen3.8-Flash-Next 125B MoE (7.3B active) IQ3_XXS on **Strata**, DFlash2 drafter, experts in RAM | 128K | 3090 + RAM | 93 tok/s, prompt ~1500 tok/s | **main implementer** (LoopTroop + OpenCode `build`, `plan`, `general`) and LoopTroop chat since Nov 28; 99.7% on the hard evals in 52 min |
-| `strata-hy4` | Tencent Hy4-Flash SQ-64 on **Strata** (156B, 12B active), Engram shard on SSD | 128K | 3090 + RAM | 11 tok/s | `architect` agent (hard plans, second opinion); 100% on the hard evals but slow; uses most of the RAM while loaded |
+| `strata-hy4` | Tencent Hy4-Flash SQ-64 on **Strata** (156B, 12B active), Engram shard on SSD | 128K | 3090 + RAM | 11 tok/s | `architect` and `reviewer` agents (hard plans, second opinion, the one review per LoopTroop ticket, ~25 min); 100% on the hard evals but slow; uses most of the RAM while loaded |
 
 Strata (github.com/Niko1221/Strata, MIT) is a second inference engine next to llama.cpp, installed in `~/.local/share/strata`
 with its CLI at `~/.local/bin/strata` (models in `~/.local/share/strata/Strata-data`). It runs only its supported model
@@ -108,7 +108,9 @@ run `scripts/test_router.py`, and keep the old folder until it passes. Use the C
 * **Permissions:** inside the sandbox container agents run without prompts (`OPENCODE_PERMISSION` in `container/run.sh`),
   except `sudo`, `git push` and web search, which are denied. On the host (`scripts/oc`) shell commands still ask.
 * **Interactive:** OpenCode web → open a project folder under `~/factory/repos` → talk to `build` (or `plan`).
-  `build` asks `architect` before big changes and `reviewer` before finishing (see `configs/opencode/AGENTS.md`).
+  `build` asks `architect` before big changes; it verifies with tests and lint and calls `reviewer` only when a
+  review is asked for (Nov 29: per-task reviews cost ~2.5 h per LoopTroop ticket and rarely found more than minor
+  issues; LoopTroop tickets now get one review task before the PR, done by `strata-hy4`). See `configs/opencode/AGENTS.md`.
 * Every agent is told its own context and per-reply output limits (thinking counts toward the latter) through a table
   in `AGENTS.md`, so it plans briefly and works in steps instead of being cut off mid-plan. The table is generated:
   after changing any `limit` in `opencode.json`, run `scripts/sync_model_limits.py && docker restart factory-agents`.
