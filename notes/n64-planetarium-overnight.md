@@ -125,3 +125,80 @@ data; two read-only offline probes (catalog record lengths, Skyfield loading DE4
   final whole-ticket review task, added by Claude when approving its beads. N64P-1's beads are locked, so Claude runs
   that review before merging.
 - **Reviewer model is now strata-hy4** (your choice, Nov 29): the `reviewer` agent runs on Hy4-Flash (100% on the hard evals, ~25 min per review) instead of Muse, which stays as a spare.
+- **Resumed (Nov 29, 10:05 EST)** at your request (`game-mode off`). N64P-1 picked `sun-model` back up on its own (no Retry needed); Flash-Next loaded and coding. Watcher restarted. From here the beads run without per-task reviews.
+- **Paused for game mode again (Nov 29, ~14:15 EST)** at your request. N64P-1 was mid-`moon-model` (15/24 tasks done at last check); the container took ~4 min to stop cleanly.
+- **Resumed again (Nov 29, 15:23 EST).** N64P-1 was BLOCKED_ERROR from the pause ("OpenCode returned no prompt response"); pressed Retry. Watcher now also logs each finished task and alerts after 20 min with no model output. By 20:50: 20/24 tasks done. `planets-model` took 4 attempts (253 min); `moon-model` 3 (159 min). Both models fit their coefficients to DE421, the same ephemeris the tests use (Moon: Meeus ch. 47 terms; planets: Standish-style elements), so the final review must check accuracy outside 1950–2050 and that the tests are not circular.
+  - **Your call (Nov 29, ~20:55):** accuracy outside 1950–2050 does not matter for now; only around 2026 needs to work. The final review will not check outside the window; it will still check that the tests are not circular around 2026.
+- **Paused for game mode (Nov 29, ~21:00 EST)** at your request: 20/24 tasks done, `vector-generator` mid-step.
+- **N64P-1 finished coding (Nov 29, 23:23 EST).** All 24 tasks done, final test passed, LoopTroop opened PR https://github.com/kristsauders/n64-planetarium/pull/1 (one squashed commit, 44 files, +28K lines, 11K of them the generated vectors). Waiting for PR review. Claude started the whole-ticket hy4 review at 23:27 (task: `notes`-style prompt in the scratchpad; scope: real bugs, non-circular tests, around-2026 accuracy only).
+  - Gotcha: `oc run --agent reviewer` silently falls back to the build agent (reviewer is a subagent-only agent), so the review is started by asking the build agent to call the reviewer subagent.
+- **hy4 review of N64P-1 (23:27–00:50 EST, ~85 min): REQUEST_CHANGES, one low finding, real.** `timeutils._precession_in_ra_arcseconds` flipped the signs of the T^3 and T^4 terms of Circular 179 eq. (42) (subtracted already-negative constants). ~0.27 µs of sidereal time at 1950/2050, nil around 2026, but the C port would copy it. Everything else clean: ruff clean, vectors regenerate identically, 570 tests pass. Claude fixed the two signs (commit 7f8dad2: tests still 570 passed, vectors unchanged) and pushed it to the PR branch `N64P-1`. Merge via LoopTroop was blocked by Claude Code's permission check; waiting for your OK.
+- **Merge blocked by Claude's fix push (Nov 30, ~01:10 EST).** LoopTroop only merges a PR whose head is exactly the commit its final tests passed (2a43798); Claude's push of the sign fix (7f8dad2) to the PR branch made the Merge button fail ("head … does not match candidate"). Lesson: land review fixes after the LoopTroop merge (or before PR creation), never on the PR branch. Undo needs a force-push of the PR branch back to 2a43798, which Claude Code's permission check refused; waiting for you.
+- **N64P-1 merged (Nov 30, ~01:20 EST).** You force-pushed the PR branch back to 2a43798; Claude merged via LoopTroop (main = beff6e8, ticket COMPLETED). Claude's tested sign fix could not be pushed to main (permission check), and per your point that agents should make review fixes, it went into N64P-2 instead as step 0 of the ticket description.
+- **Review fixes are the agents' job from now on:** every ticket gets a final review task (hy4 reviewer subagent, whole diff vs main) as its last bead; the coding agent fixes high/medium findings there, before LoopTroop's final tests and PR. Claude only approves and unblocks.
+- **N64P-2 started (Nov 30, ~01:25 EST).**
+
+### N64P-2 (C port)
+
+**Interview answered by Claude (Nov 30, 08:30–09:00 EST)**, 6 batches. Main answers:
+- double only for once-per-frame time setup (JD, T, GMST/LST), float32 for per-star/body math; each double documented and listed in ACCURACY.md;
+- functions take `const struct sky_observer *` (tests use other sites), `SKY_OBSERVER_BEACON` constant;
+- flags `-std=c99 -Wall -Wextra -Werror` on host and MIPS (no -pedantic/-Wconversion);
+- done = make test (Python + C) + cross target + README API/worst-error table + step 0 sign fix; no extra artifacts;
+- header is internal (sky_ prefix, no freeze); jd_to_utc / separation / equatorial_from_altaz out of scope;
+- outputs must match vectors within tolerance (same formulas, iteration details free);
+- generate_vectors.py also emits a committed C header of vectors + tolerances, checked for drift;
+- library allocation-free, assert() for internal invariants only;
+- `make cross` hard-fails without the toolchain and links a stub ELF (catches unresolved libm symbols);
+- step 0 gets a test pinning the precession polynomial against Skyfield's at 1950/2050;
+- layout src/sky/ + tests/c/, plain libm trig behind `sky_` wrappers, no -ffast-math.
+
+**Interview approved by Claude (08:37 EST)**: the compiled interview (ornith35) records the answers above faithfully.
+
+## To evaluate later (your call, Nov 30)
+
+Research on Nov 30 (Strata 0.2.23, Basalt, Lamina, the "200 tok/s on 2x3090" claim) found nothing worth switching to:
+Basalt is Blackwell-only; the 200 tok/s post uses the same GSQ-RCO IQ3_XXS we already run, unverified method;
+reproducible single-3090 / 64 GB setups are slower than our 93 tok/s. Two things to test when the GPU is free:
+1. **Strata `--turbo`** (opt-in, 0.2.23 notes): skips the weakest expert picks in late layers; claimed +20% decode on
+   small cards, tool calls 22/26 vs 23/26 on a 4090. Not stated for Qwen/Linux. Gate it on our hard evals.
+2. **Use the idle 2070 Super for Flash-Next** as an extra expert tier (Lamina's `--second-gpu` reports 7–17% from a
+   third card; check whether Strata supports a second card for Qwen experts).
+XMP: enabled Nov 28 (DDR4-3200 confirmed then).
+
+**OpenCode question during PRD drafting (09:17 EST):** ornith35 again asked how to fill `source_interview.content_sha256`; answered with the approved interview sha `9daa3f2a…`.
+- 09:23 EST: ornith35 asked whether to regenerate its PRD in the exact required schema (its first draft failed validation); answered yes, no more questions. No council member has a finished PRD yet, so it keeps running (quorum 2 of 3).
+- **PRD coverage check failed (09:59 EST).** Flash-Next won the PRD vote (09:44); its revision after the coverage check found 9 gaps left out the required `gap_resolutions` list twice (structured-output validation). A model formatting slip, nothing wrong with the content; retried at 10:00.
+- **Cause of the coverage failure, and the fix (10:20 EST).** Retry failed the same way at 10:13. Flash-Next's reply hit OpenCode's output cap: 12,506 output + 3,878 reasoning = 16,384 tokens, `finish: length`. A coverage revision re-emits the whole PRD (~50K chars) and puts `changes`/`gap_resolutions` at the end, so they were cut off. Raised `strata-flashnext` `limit.output` 16384 → 32768 in `configs/opencode/opencode.json` (same as ornith35), restarted factory-agents, retried. Not committed yet.
+- 10:35 EST: coverage revision now completes (22K output tokens, `finish: stop`, so the limit fix worked), but failed validation for a new reason: one `gap_resolutions` entry paraphrased its gap instead of copying the text exactly. Retried.
+- **Coverage pass 2 failed (11:18 EST): "PRD is missing epics".** The PRD has grown to ~116K chars (~29K tokens). First try re-emitted it fully but left out `gap_resolutions`; on the structured retry OpenCode compacted the over-long conversation and the answer lost the PRD. Retried 11:25. If the coverage loop keeps failing on size, the next step is to get it to approval some other way.
+- **Contradiction in Claude's own interview answers (caught by the coverage check):** Q02 said build with libdragon's `n64.mk` flags, but `n64.mk` forces `-ffast-math` and `-std=gnu17`, which contradicts Q14 (`-std=c99`) and the final answer (no `-ffast-math`). The model correctly left it unresolved. Claude will settle it at PRD approval: take only the CPU/ABI flags from n64.mk for `make cross`, keep `-std=c99`, no `-ffast-math`.
+- 11:34 EST: retry failed on yet another structural slip (a `changes` entry without `item_type`). Plain retries were not converging, so Claude used LoopTroop's **retry with note** (11:40): keep the PRD compact (<60K chars, so the whole answer fits one reply), copy gap texts verbatim, give every change an `item_type`, and settle the flag contradiction (`make cross` = n64.mk CPU/ABI flags + `-std=c99 -Wall -Wextra -Werror`, no `-ffast-math`; the ROM must build src/sky the same way).
+- The retry with note worked: the coverage passes completed and the PRD reached approval at 11:45 EST.
+
+### N64P-2 PRD (approved by Claude, 11:55 EST, with 2 trims)
+
+Approved copy: `notes/n64p2-prd-approved.yaml`. 9 epics, 13 user stories: sign fix + test, generated C header
+(vectors, calendar inputs, tolerances, a 78°N/78°S cross-check block), C time / coordinates+observer / Sun+twilight /
+Moon / planets layers, host C harness with a worst-error table, Makefile (`test-c` after pytest, `cross`), docs.
+Matches the interview, including the flag ruling (`make cross` = n64.mk CPU/ABI flags + `-std=c99 -Wall -Wextra
+-Werror -O2`, no `-ffast-math`; the ROM must build src/sky with the same flags) and a `-Wl,--no-undefined` stub link
+against the toolchain's libm. Trims Claude made before approving (84K → 72K chars):
+1. **Epic 1 cut back to what was asked:** dropped the git-diff checks, the closed-form sidereal delta proof and the
+   pre-fix helper functions. Kept: the two-sign fix, a pin of the six constants, and the test comparing against a
+   test-local eq. (42) transcription at 1950/2050 (coefficients pinned to Skyfield's source text).
+2. **Dropped the "mutation gate"** (`make test-mutation` / `tests/test_mutation_gates.py`, which rebuilt deliberately
+   broken copies of the C code to prove the tests can fail). Not asked for, a sizeable extra target, and the
+   final review checks for tests that can't fail anyway.
+
+### N64P-2 beads (approved by Claude, 12:40 EST, with the review task added)
+
+Council (all three) drafted 11:46–12:02, Flash-Next won and refined; coverage passed on the 2nd audit; ~40 min total,
+no errors. 19 tasks in dependency order: sign fix → precession pin test → C header generator → 78°N/S cross-check →
+header coverage test → sky.h → time → coords/observer → Sun → twilight / Moon → planets → C harness (`make test-c`,
+`make test`) → Makefile test-c + CC probe → `make cross` → C source-rules test → gate tests → ACCURACY.md doubles →
+README. Each C layer task compiles its file with `-std=c99 -Wall -Wextra -Werror`; the numeric check comes with the
+harness. No mutation-gate leftovers. Approved copy: `notes/n64p2-beads-approved.json`.
+Edit: **added `final-review`** (depends on all 19): the coding agent calls the hy4 `reviewer` subagent once on
+`git diff main...HEAD`, fixes high/medium findings itself, reruns `make test` + `make cross` (max 2 rounds), records
+the verdict. So the fixes land before LoopTroop's final test and PR.

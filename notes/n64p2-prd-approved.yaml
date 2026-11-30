@@ -1,0 +1,1261 @@
+schema_version: 1
+ticket_id: N64P-2
+artifact: prd
+status: approved
+source_interview:
+  content_sha256: f69b35edee5eeafd648edbc1db0ca1cc32f8e8831449dc991e933aae3876c335
+product:
+  problem_statement: >-
+    The N64 planetarium needs its cheap sky model as portable C99 that runs on the VR4300 in single precision, but the
+    only proven implementation today is Python (src/skymodel/) and it carries a known precession sign bug in
+    src/skymodel/timeutils.py:_precession_in_ra_arcseconds. Without a tested C core, every later console ticket (ROM
+    build, rendering) would port an unverified and partially wrong model. This ticket fixes the reference bug, ports the
+    model into a dependency-free library (src/sky/), and proves on the host that it reproduces the committed float32
+    vectors in tests/vectors/ within the published bands, while proving the library cross-compiles and links for MIPS.
+  target_users:
+    - Developers implementing later console tickets (ROM build, rendering) that link src/sky/
+    - AI coding agents that must implement or extend the sky model and need one reproducible gate command
+    - Reviewers verifying that console maths matches the Python reference within documented accuracy bands
+    - End users of the eventual N64 ROM who depend on accurate positions for Beacon, NY
+scope:
+  in_scope:
+    - >-
+      Step 0: change the two '-' to '+' in _precession_in_ra_arcseconds in src/skymodel/timeutils.py for
+      _PRECESSION_ARCSEC_QUARTIC and _PRECESSION_ARCSEC_CUBIC (both constants are already negative at lines 99-100).
+    - >-
+      New/tightened assertion in tests/test_timeutils.py comparing _precession_in_ra_arcseconds with a test-local Horner
+      transcription of Circular 179 eq. (42) in double at the 1950 and 2050 century endpoints with a tight relative
+      tolerance (order 1e-12), both sides evaluated at the model's own T, plus a committed check that pins each
+      transcribed coefficient against the source text of the installed skyfield.earthlib.sidereal_time, and a committed
+      closed-form assertion that measures the sidereal-time delta of the sign fix.
+    - >-
+      Portable C99 library src/sky/ as exactly sky.h plus one .c per area: time.c, coords.c, sun.c, moon.c, planets.c,
+      twilight.c, observer.c; no libdragon, OS or Skyfield dependency.
+    - >-
+      C skytime layer: Julian date from a broken-down UTC calendar date, Julian centuries, GMST hours, LST hours,
+      normalize_deg, normalize_hours, sidereal rate, DUT1 = 0 policy.
+    - >-
+      C coordinates layer: unit vector, IAU 2006 Capitaine precession matrix, precess, altaz_from_equatorial, mean
+      obliquity.
+    - >-
+      C observer layer (src/sky/observer.c): the Beacon observer object the SKY_OBSERVER_BEACON constant refers to, and
+      the per-site horizon basis (sine/cosine of latitude) the horizon conversion reuses.
+    - >-
+      C Sun model: mean longitude, mean anomaly, orbit eccentricity, equation of centre, lunar node longitude, nutation
+      plus aberration correction, apparent longitude, distance in AU, apparent position.
+    - >-
+      C Moon model: five lunar arguments, 34-row truncated longitude/latitude/parallax series, distance in km,
+      geocentric position, phase angle, illuminated fraction, age in days, phase name.
+    - >-
+      C planets model for the eight bodies Mercury through Pluto from the committed Keplerian element table: elements at
+      JD, Kepler eccentric-anomaly solve, heliocentric state, geocentric state, geocentric RA/Dec, altitude/azimuth.
+    - >-
+      C twilight model: Sun altitude and the night/astronomical/nautical/civil/day ladder class using the committed
+      thresholds.
+    - >-
+      C observer model: struct sky_observer passed as const pointer to site-dependent functions, plus a
+      SKY_OBSERVER_BEACON constant (lat 41.4897, lon -73.9713 east-positive, elevation 60 m).
+    - >-
+      sky_-prefixed wrappers around sinf/cosf/atan2f/asinf/sqrtf and degree/radian helpers defined once in
+      src/sky/coords.c, with the library's other files calling only the wrappers; a committed source-rule gate forbids
+      bare libc trig calls elsewhere in src/sky/.
+    - >-
+      Generated C header emitted by tools/generate_vectors.py containing the committed vector records, each instant's
+      UTC calendar components, the tolerance tables, and a committed non-Beacon cross-check block for the 78 N and 78 S
+      sites; committed to the repo; regenerated-identical check added to the existing vectors check.
+    - >-
+      Host C unit tests in tests/c/ that consume the generated header (no JSON parser), run every committed instant and
+      body, compare against the committed values inside the bands, and report worst error per quantity.
+    - >-
+      Makefile: append a test-c recipe line to the existing test target recipe (never to its prerequisites), add a
+      CC_PROBE guard so the C gates hard-fail when the host compiler is missing, and add a cross target that compiles
+      src/sky/ with $(N64_INST)/bin/mips64-elf-gcc and links a libdragon-free stub ELF against the toolchain's own libm
+      with the no-undefined-symbols link option, hard-failing if that compiler is missing.
+    - >-
+      Documentation: README gains the C API and a per-quantity measured worst-error table; docs/ACCURACY.md gains a
+      consolidated doubles-used subsection under the existing porting-contract section, gated so no double declaration
+      in src/sky/ is left unlisted.
+  out_of_scope:
+    - jd_to_utc reverse conversion, separation_degrees, and equatorial_from_altaz in C (all three explicitly out).
+    - Day/night-line rendering, the twilight-boundary crossing solver, and planet satellites.
+    - Any additional body or effect beyond Sun, Moon, the eight planets, stars as catalog inputs, and twilight.
+    - >-
+      Matching Python algorithmic artifacts such as Kepler iteration count and residual, or identical series-term
+      selection order; only the output bands are the pass bar.
+    - >-
+      Importing a precession-in-RA helper from skyfield.earthlib: the installed skyfield 1.49 has no public eq. (42)
+      polynomial (its coefficients are inline in sidereal_time at
+      /usr/local/lib/python3.11/dist-packages/skyfield/earthlib.py:109-124, evaluated with T from t.whole - T0 +
+      t.tdb_fraction), so no criterion may depend on importing it or on comparing against sidereal_time's own GMST
+      output.
+    - >-
+      Freezing or versioning the public header layout; src/sky/ is an internal library consumed only by the next
+      ticket's ROM in this repo.
+    - Making make test depend on the mips64-elf toolchain; make test stays host-only.
+    - Parsing data/bsc5.dat.gz or any JSON in the C code; star inputs come from the generated header.
+    - >-
+      Adding -ffast-math, -pedantic, -Wconversion, libdragon fast-math intrinsics, or libdragon/OS includes to the
+      library.
+    - Any change to the Python reference model other than the step 0 sign fix and the generated-header emitter.
+    - Running the C core on the console; console execution is the next ticket.
+    - >-
+      Per Q08: asserting the alt/az identity in C (C alt/az == sky_altaz_from_equatorial(C ra, dec, lst)) on the
+      committed numbers. The C harness compares committed output values only; adding that self-consistency identity is
+      scope creep for this ticket.
+technical_requirements:
+  architecture_constraints:
+    - >-
+      src/sky/ is plain C99 with no libdragon, OS, or Skyfield dependency; it must compile with host gcc and with
+      $(N64_INST)/bin/mips64-elf-gcc.
+    - >-
+      Settled by operator decision: the MIPS build takes only the CPU/ABI flags from $(N64_INST)/include/n64.mk:80,
+      namely -march=vr4300 -mtune=vr4300 -mabi=o64, plus -std=c99 -Wall -Wextra -Werror -O2, and never -ffast-math
+      (n64.mk:83), -std=gnu17 (n64.mk:87) or -include ktls.h. The toolchain include dirs
+      -I$(N64_INST)/mips64-elf/include/newlib_overrides -I$(N64_INST)/mips64-elf/include are permitted only if the
+      compile needs them, and are not needed for the library's four allowed headers; newlib_overrides holds only
+      threads.h, so including them selects no different libm numerics.
+    - >-
+      The MIPS stub link is specified, not left to implementation: link the stub ELF with the mips64-elf-gcc driver,
+      -L$(N64_INST)/mips64-elf/lib -lm -Wl,--no-undefined, and none of n64.mk's N64_LDFLAGS (-ldragon -ldragonsys
+      -Tn64.ld, n64.mk:91). Then assert $(N64_INST)/bin/mips64-elf-nm -u on the produced ELF reports no undefined
+      symbol.
+    - >-
+      The cross target's compile flags are the flags the next ticket's ROM must use when it compiles src/sky/, so the
+      tested code is the shipped code; that parity requirement is recorded in docs/ACCURACY.md's porting contract.
+    - >-
+      Both host and MIPS compiles use -std=c99 -Wall -Wextra -Werror and must emit no diagnostics; no -pedantic and no
+      -Wconversion, and no casts added merely to silence conversion warnings.
+    - >-
+      double is permitted only for the once-per-frame time setup: Julian date, Julian centuries T, GMST/LST, the
+      slow-series arguments, and the twilight ladder thresholds; every use carries a short inline comment naming the
+      reason, and every use is listed in docs/ACCURACY.md.
+    - >-
+      All per-frame per-star and per-body angle math is float: float32 sinf/cosf/atan2f/asinf/sqrtf from libm, downcast
+      from double before any per-body angle computation.
+    - >-
+      Allocation-free library: no malloc/calloc/free; all state is caller-provided, stack, or const static tables. Test
+      code may allocate.
+    - >-
+      Trig and arithmetic go through small sky_ wrapper functions declared in the library so a later ticket can replace
+      them without touching call sites. The wrappers are defined once in src/sky/coords.c and the other translation
+      units call only the wrappers, never libc trig directly; tests/test_c_source_rules.py enforces the allow-list.
+    - >-
+      Observer is passed as const struct sky_observer * to every site-dependent function; struct sky_observer and
+      SKY_OBSERVER_BEACON are declared in src/sky/sky.h and the Beacon object is defined in src/sky/observer.c.
+    - >-
+      Only assert() is used, and only for internal invariants; there are no status or error codes, and input-validity
+      ranges are documented in the headers for callers to enforce, gated by tests/test_c_source_rules.py.
+    - >-
+      Model constants (precession rates, obliquity, lunar rows, Keplerian element rows, twilight thresholds,
+      MU_SUN_AU3_PER_DAY2) are transcribed verbatim from src/skymodel/ and src/sky/ is the only place duplication of
+      those constants is allowed.
+    - >-
+      All build output goes under build/ because .gitignore already ignores build/, *.o, *.d, *.elf, *.z64 and does not
+      ignore extensionless binaries.
+  data_model:
+    - >-
+      struct sky_observer { float latitude_degrees; float longitude_degrees; float elevation_m; } with east-positive
+      longitude; SKY_OBSERVER_BEACON constant matching tests/vectors/instants.json (41.4897, -73.9713, 60.0).
+    - >-
+      struct sky_time { double jd; double t_centuries; float gmst_hours; float lst_hours; } produced once per frame by
+      the skytime layer from a broken-down UTC calendar date and consumed by every body and coordinates function via
+      const sky_time *.
+    - >-
+      struct sky_radec { float ra_hours; float dec_degrees; }; struct sky_altaz { float altitude_degrees; float
+      azimuth_degrees; } (azimuth measured north through east).
+    - >-
+      struct sky_vector { float x; float y; float z; } for unit and state vectors; struct sky_state { float x_au, y_au,
+      z_au, vx_au_per_day, vy_au_per_day, vz_au_per_day, distance_au; } for heliocentric state and a geocentric variant
+      without velocity.
+    - >-
+      struct sky_moon { float ra_hours, dec_degrees, distance_km, altitude_degrees, azimuth_degrees, parallax_degrees,
+      phase_angle_degrees, illuminated_fraction, age_days; const char *phase_name; }.
+    - >-
+      Body identity is by name/enum in the committed order BODY_NAMES (mercury venus mars jupiter saturn uranus neptune
+      pluto) and element rows in ELEMENT_ORDER, so a later ticket can index bodies by name.
+    - >-
+      static const tables in src/sky/: precession arcsecond coefficients, obliquity constants, SUN_SEMI_MAJOR_AXIS_AU,
+      ABERRATION_CONSTANT_DEGREES, NUTATION_AMPLITUDE_DEGREES, MEAN_PARALLAX_DEGREES, EARTH_EQUATORIAL_RADIUS_KM,
+      SYNODIC_MONTH_DAYS, the 34 merged LUNAR_TERMS rows, KEPLERIAN_ELEMENTS rows as value+rate pairs,
+      MU_SUN_AU3_PER_DAY2, KEPLER_CONVERGENCE_RADIANS (1e-6), KEPLER_MAX_ITERATIONS (10), ELEMENT_WINDOW_JD (2415020.5,
+      2469807.5), twilight thresholds and ladder.
+    - >-
+      Generated header (under tests/vectors/) holding: the 20 instants as both the UTC calendar components (year, month,
+      day, hour, minute, second integers mirroring the ISO strings in tests/vectors/instants.json) and the committed
+      double jd, the 50 star inputs (hr, ra_hours, dec_degrees, vmag as J2000 catalog values), the 8 planet names, the
+      observer block, the committed expected outputs, the non-Beacon cross-check block, and the tolerance maps as
+      float/double constants with field-name keys.
+    - >-
+      Committed cross-check block (tests/vectors/site_crosscheck.json plus its arrays in the generated header) holding,
+      for each of the 20 instants at the sites (latitude 78.0, longitude 15.0) and (latitude -78.0, longitude 15.0)
+      already used by tests/test_twilight.py:69-70, the gmst_hours, lst_hours, star ra/dec/alt/az, Sun
+      ra/dec/alt/az/distance, Moon ra/dec/alt/az/parallax/distance, the 8 planets' ra/dec/alt/az/distance and the
+      twilight class produced by the same Python model pass; it adds no new tolerance values and reuses the existing
+      TOLERANCES_* maps.
+    - >-
+      Committed vector JSON remains the authoritative published artifact; the generated header is derived from it and
+      from the Python tolerance maps and must be byte-identical on regeneration.
+  api_contracts:
+    - >-
+      The single public surface is src/sky/sky.h: it declares every struct, SKY_OBSERVER_BEACON, the sky_ entry points
+      and the valid input ranges, and each .c file includes it. No per-area public headers are created; helpers that
+      belong to one file are static.
+    - >-
+      Time (src/sky/time.c): skytime_jd_from_utc(int year, int month, int day, int hour, int minute, int second)
+      returning double, skytime_julian_centuries(double jd, double epoch_jd), skytime_gmst_hours(double jd),
+      skytime_lst_hours(double gmst, float longitude_degrees), skytime_normalize_deg(float),
+      skytime_normalize_hours(float); JD/T/GMST/LST interfaces take or return double where the contract says stays
+      double.
+    - >-
+      Coordinates (src/sky/coords.c): sky_unit_vector, sky_precess, sky_precession_matrix,
+      sky_altaz_from_equatorial(ra_hours, dec_degrees, const struct sky_time *, const struct sky_observer *),
+      sky_mean_obliquity_degrees, plus the sky_ math wrapper definitions and the degree/radian helpers.
+    - >-
+      Observer (src/sky/observer.c): sky_observer_beacon (the object SKY_OBSERVER_BEACON refers to) and
+      sky_observer_horizon_basis(const struct sky_observer *, struct sky_horizon_basis *) filling the latitude sine and
+      cosine a caller may reuse while iterating bodies at one site.
+    - >-
+      Bodies: sky_sun_apparent_position(const struct sky_time *), sky_sun_distance_au(const struct sky_time *),
+      sky_sun_altitude(const struct sky_time *, const struct sky_observer *), sky_moon_geocentric_position(const struct
+      sky_time *), sky_moon_distance_km(const struct sky_time *), sky_moon_altaz(const struct sky_time *, const struct
+      sky_observer *), sky_moon_illuminated_fraction(const struct sky_time *), sky_moon_age_days(const struct sky_time
+      *), sky_moon_phase_name(const struct sky_time *), sky_planet_geocentric_radec(const char *name, const struct
+      sky_time *), sky_planet_altaz(const char *name, const struct sky_time *, const struct sky_observer *).
+    - >-
+      Twilight: sky_twilight_class(float sun_altitude_degrees) returning a const char * from the fixed ladder strings
+      night/astronomical/nautical/civil/day, and sky_twilight_class_at(const struct sky_time *, const struct
+      sky_observer *); the ladder thresholds are static const double and the float altitude is promoted for the
+      comparison, as docs/ACCURACY.md requires for the twilight thresholds.
+    - 'Math wrappers: sky_sinf, sky_cosf, sky_atan2f, sky_asinf, sky_sqrtf, sky_deg_to_rad, sky_rad_to_deg, all float.'
+    - >-
+      sky.h documents the valid input ranges the caller must guarantee (latitude within +/-90, longitude within +/-180,
+      finite angles, planet names within the supported set, calendar fields in a Gregorian range covering 1900-2050);
+      out-of-range or non-finite caller input is undefined behaviour. Each of those five range statements is gated by
+      tests/test_c_source_rules.py, so an undocumented sky.h fails the suite.
+    - No function in the library allocates, and no function returns a status code.
+    - >-
+      Host test entry point builds each sky_time by calling skytime_jd_from_utc with the calendar components from the
+      generated header, runs the whole committed vector set, and returns non-zero on any band violation.
+  security_constraints:
+    - >-
+      All gates stay fully offline: no target reachable from lint, vectors, vectors-check, test, test-c or clean may run
+      a package install, a skyfield data download or any other network fetch.
+    - No secrets or host paths are written into generated or committed artifacts.
+  performance_constraints:
+    - >-
+      No double arithmetic in the per-frame per-star or per-body path; doubles appear only in the once-per-frame time
+      setup, slow-series argument computation and the twilight thresholds.
+    - >-
+      No dynamic allocation and no heap calls anywhere in src/sky/ so the library can be linked directly into a ROM
+      image.
+    - >-
+      Host test suite must run the 20 instants x (Sun, Moon, 8 planets, 50 stars, twilight) plus the 78 N / 78 S
+      cross-check block quickly and offline; test-c must not invoke the vector generator over Skyfield.
+    - >-
+      Optimisation level is fixed and identical on both toolchains: the host CFLAGS and the CROSS_FLAGS each carry
+      exactly one -O flag, -O2, and neither carries -ffast-math or -Ofast. The numeric bands are proven on the -O2 host
+      build; make cross proves compile and link only.
+  reliability_constraints:
+    - >-
+      Every committed output field must land inside its published band (degrees, hours, day, relative, unitless maps)
+      for all 20 instants, at Beacon and at each committed cross-check site.
+    - >-
+      The published vector bytes must not change as a result of the step 0 sign fix; make vectors-check passing with
+      unchanged committed files is the proof the fix sits inside the bands, and the committed closed-form delta
+      assertion in tests/test_timeutils.py measures how far the fix moves sidereal time.
+    - >-
+      The generated header cannot drift: the existing vector check must also fail if regenerating the header produces
+      different bytes than the committed header.
+    - >-
+      The library must compile warning-free on both toolchains, and the MIPS stub link must succeed under
+      -Wl,--no-undefined with $(N64_INST)/bin/mips64-elf-nm -u reporting no undefined symbol on the produced ELF.
+    - >-
+      Worst measured error per quantity must be recorded from an actual run, not asserted from expectation, before being
+      quoted in README.md.
+  error_handling_rules:
+    - >-
+      assert() guards internal invariants only (for example a normalization input that a caller is required to have
+      pre-normalized, a table index, a Kepler residual bound); asserts are not input validation for callers.
+    - No error codes, no exceptions, no errno, no logging in the library.
+    - Invalid or out-of-range caller input is documented as undefined behaviour in the headers rather than handled.
+    - >-
+      Python-side validation (Observer latitude/longitude/elevation checks raising ValueError) stays in Python and is
+      not ported.
+    - >-
+      Host tests report failures as field name, got value, expected value and band, and print a per-quantity worst-error
+      table on both success and failure.
+    - >-
+      A missing mips64-elf compiler makes the cross target fail with an explicit message naming $(N64_INST) and the
+      expected binary path; it never passes vacuously.
+    - >-
+      Following the Makefile's RUFF_PROBE/VECTOR_PROBE convention (Makefile:43,52), the C gates carry a CC_PROBE guard:
+      when $(CC) cannot run a trivial compile, test-c and the test recipe's C step exit non-zero with a message naming
+      $(CC) and how to point it at a compiler (make test-c CC=/path/to/cc); they never skip or report success without
+      compiling.
+  tooling_assumptions:
+    - >-
+      Host toolchain present: gcc and make for host C builds; no external C test framework is used, the harness is a
+      tiny in-repo runner.
+    - >-
+      N64 toolchain present in the agent container: N64_INST=/opt/libdragon with $(N64_INST)/bin/mips64-elf-gcc,
+      $(N64_INST)/bin/mips64-elf-nm and libm at $(N64_INST)/mips64-elf/lib/libm.a;
+      $(N64_INST)/mips64-elf/include/newlib_overrides contains only threads.h, so it provides no math-header or libm
+      override.
+    - >-
+      Python 3.11 with skyfield 1.49, numpy, pytest and ruff installed system-wide; the Python gates already run ruff as
+      a module via python3 -m ruff.
+    - >-
+      The installed skyfield 1.49 exposes no public Circular 179 eq. (42) precession-in-RA function:
+      /usr/local/lib/python3.11/dist-packages/skyfield/earthlib.py:109-124 keeps the coefficients inline in
+      sidereal_time and forms T from (t.whole - T0 + t.tdb_fraction) / 36525. Independent verification therefore pins
+      the coefficients against inspect.getsource(skyfield.earthlib.sidereal_time) and evaluates a test-local Horner
+      transcription at the model's own T.
+    - >-
+      Gate chain: test depends on lint then vectors-check in that order, test-c is a recipe line after pytest is its own
+      target run separately (not a prerequisite of test and not in the test recipe), .NOTPARALLEL stays, and clean must
+      not name tests, tests/vectors, VECTOR_DIR or data.
+    - >-
+      Existing tests/test_make_gate.py, tests/test_readme.py, tests/test_vectors.py, tests/test_accuracy_doc.py and
+      tests/test_layout.py constrain the Makefile, README and docs edits; they are extended rather than bypassed, and
+      new gates live in tests/test_c_source_rules.py (library source rules).
+    - >-
+      .gitignore already ignores build/, *.o, *.d, *.elf, *.z64, *.v64, *.n64, *.dfs; no new ignore rule may hide a
+      committed reference artifact.
+epics:
+  - id: EPIC-1
+    title: Fix the precession sign bug in the Python reference before porting
+    objective: >-
+      Correct the two wrong-sign Horner steps in _precession_in_ra_arcseconds so the C port does not inherit the error,
+      and pin the corrected Circular 179 series with a test that the old code would have failed.
+    implementation_steps:
+      - >-
+        In src/skymodel/timeutils.py change line 269 from total = _PRECESSION_ARCSEC_QUINTIC * t_centuries -
+        _PRECESSION_ARCSEC_QUARTIC to + and line 270 from - _PRECESSION_ARCSEC_CUBIC to +, leaving the quintic,
+        quadratic, linear and constant terms as they are.
+      - Do not change the constants at lines 96-101; they already carry the negative signs from Circular 179 eq. (42).
+      - >-
+        Run the sidereal suite and the vector check to confirm gmst_hours, lst_hours and all committed records are
+        unchanged within the bands.
+      - >-
+        Add a tests/test_timeutils.py test that evaluates _precession_in_ra_arcseconds at the 1950 and 2050 century
+        endpoints and compares with a test-local Horner transcription of Circular 179 eq. (42), both sides evaluated at
+        the model's T = (jd - 2451545.0) / 36525, with a relative tolerance of order 1e-12 and the tolerance written
+        next to the assertion.
+      - >-
+        In the same test, pin the transcription: assert that each of the six coefficient literals used by the installed
+        sidereal_time (0.014506, 4612.156534, 1.3915817, -0.00000044, -0.000029956, -0.0000000368) appears in
+        inspect.getsource(skyfield.earthlib.sidereal_time) so the transcription cannot drift from the installed Skyfield
+        copy.
+      - >-
+        Add a comment recording Skyfield's own T convention ((t.whole - T0 + t.tdb_fraction) / 36525) and the size of
+        that T offset for the endpoint instants as computed from the installed package, so the reader sees why the
+        comparison uses matched T rather than sidereal_time's GMST output.
+      - Keep the existing sidereal and dut1 attribution tests intact and passing.
+    user_stories:
+      - id: US-1
+        title: Correct the quartic and cubic term signs in _precession_in_ra_arcseconds
+        acceptance_criteria:
+          - >-
+            Lines 269 and 270 of src/skymodel/timeutils.py add _PRECESSION_ARCSEC_QUARTIC and _PRECESSION_ARCSEC_CUBIC
+            instead of subtracting them.
+          - >-
+            A committed test asserts the six _PRECESSION_ARCSEC_* constants equal 0.014506, 4612.156534, 1.3915817,
+            -0.00000044, -0.000029956 and -0.0000000368, so a changed constant fails the suite rather than only showing
+            up in a diff.
+          - python3 tools/generate_vectors.py --check passes with the committed files in tests/vectors/ unchanged.
+        implementation_steps:
+          - Open src/skymodel/timeutils.py at _precession_in_ra_arcseconds (line 264) and edit only the two operators.
+          - Run python3 -m pytest -q tests/test_timeutils.py to confirm the sidereal and LST tests still pass.
+          - >-
+            Run python3 tools/generate_vectors.py --check to confirm the committed records and header are
+            byte-identical.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_timeutils.py
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - tools/generate_vectors.py
+                - --check
+            - cwd: .
+              env: {}
+              mode: process
+              program: git
+              args:
+                - diff
+                - -U0
+                - --stat
+                - src/skymodel/timeutils.py
+      - id: US-2
+        title: Pin the corrected Circular 179 series at the 1950 and 2050 endpoints
+        acceptance_criteria:
+          - >-
+            A test in tests/test_timeutils.py compares _precession_in_ra_arcseconds against a test-local Horner
+            transcription of Circular 179 eq. (42) at the Julian centuries of 1950 and 2050, both sides evaluated at the
+            model's own T.
+          - The comparison uses a relative tolerance of about 1e-12 and the tolerance is stated next to the assertion.
+          - >-
+            A committed assertion pins each of the six transcription coefficients against the source text of the
+            installed skyfield.earthlib.sidereal_time, so the reference side is independent of src/skymodel and cannot
+            be quietly edited to match it.
+          - >-
+            The test does not call skyfield.earthlib.sidereal_time for the compared quantity and does not import any
+            private precession helper; the test comment states Skyfield's TDB-based T convention and the magnitude of
+            the UTC-vs-TDB T offset at the endpoints, which is why matched T is used instead of Skyfield's GMST output.
+          - The test runs offline using only the installed skyfield package (no ephemeris download).
+        implementation_steps:
+          - >-
+            Write the eq. (42) Horner chain in the test file with the six arcsecond coefficients in Skyfield's order,
+            and evaluate it at T derived from jd values (1950-01-01 and 2049-12-31 style instants taken from the
+            committed instants), not from hand-written centuries.
+          - >-
+            Compute the model value with _precession_in_ra_arcseconds(days / JULIAN_CENTURY_DAYS) exactly as gmst_hours
+            does.
+          - >-
+            Assert abs(model - transcribed) / abs(transcribed) < 1e-12 at both endpoints and assert every coefficient
+            literal appears in inspect.getsource(skyfield.earthlib.sidereal_time).
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_timeutils.py
+                - -k
+                - precession
+  - id: EPIC-2
+    title: Publish vectors, calendar inputs and tolerances as a generated C header
+    objective: >-
+      Give the C tests the committed reference values, the committed UTC calendar inputs, the committed non-Beacon
+      reference values and the published tolerance bands without a JSON parser and without drift, by having
+      tools/generate_vectors.py emit a committed generated header that the vector gate verifies.
+    implementation_steps:
+      - >-
+        Extend tools/generate_vectors.py so that, alongside tests/vectors/instants.json and
+        tests/vectors/model_outputs.json, it writes a generated C header under tests/vectors/ containing the 20 instants
+        as both the UTC calendar components (parsed from the same datetime objects the ISO strings carry) and the
+        committed double jd, the 50 star inputs, the 8 planet names in BODY_NAMES order, the observer block, the
+        expected per-field outputs for every instant and body, and the tolerance maps from TOLERANCES_DEGREES,
+        TOLERANCES_HOURS, TOLERANCES_DAY, TOLERANCES_RELATIVE, TOLERANCES_UNITLESS plus CATEGORICAL_FIELDS.
+      - >-
+        Extend the same generator with a cross-check pass over observer.Observer(78.0, 15.0) and
+        observer.Observer(-78.0, 15.0) (the sites tests/test_twilight.py:69-70 already uses) that runs the existing
+        model functions for all 20 instants and writes tests/vectors/site_crosscheck.json plus the matching arrays in
+        the generated header: per site and instant the gmst_hours, lst_hours, star ra/dec/alt/az, Sun
+        ra/dec/alt/az/distance, Moon ra/dec/alt/az/parallax/distance, the 8 planets' ra/dec/alt/az/distance and the
+        twilight class.
+      - >-
+        Emit numeric literals with enough digits to round-trip the committed six-decimal values exactly, with a header
+        comment stating that the file is generated by tools/generate_vectors.py and must not be edited by hand.
+      - >-
+        Add a guard to tools/generate_vectors.py so that any tolerance or record field with no band and no categorical
+        entry is a generator error rather than an omission in the header, for the Beacon records and the cross-check
+        records alike.
+      - >-
+        Extend the --check path so it regenerates the header and the cross-check JSON in memory and fails on any byte
+        difference against the committed files, in addition to the existing JSON checks.
+      - >-
+        Add a tests/test_vectors.py assertion that the generated header exists, is tracked (not ignored), declares one
+        band entry for every field the JSON header carries, and declares calendar components for exactly the 20 instants
+        it declares jd values for.
+      - Keep the JSON files and their published header block as the authority; the C header is derived data.
+    user_stories:
+      - id: US-3
+        title: generate_vectors.py emits a committed C header carrying records, calendar inputs and tolerances
+        acceptance_criteria:
+          - >-
+            python3 tools/generate_vectors.py writes the generated header under tests/vectors/ and the command is
+            idempotent.
+          - >-
+            The header declares the 20 instants with both their UTC calendar components (year, month, day, hour, minute,
+            second) and their committed jd, the 50 stars, the 8 planets, the observer block, every committed output
+            field, and every tolerance band with its field-name key.
+          - >-
+            The header and tests/vectors/site_crosscheck.json declare the 78 N and 78 S cross-check records for all 20
+            instants, using only fields and bands that already exist in the tolerance maps.
+          - >-
+            python3 tools/generate_vectors.py --check exits non-zero when the generated header or the cross-check JSON
+            on disk differs from the regenerated one.
+          - The committed model_outputs.json and instants.json bytes are unchanged by adding the emitter.
+          - The generated header and the cross-check JSON are not matched by any .gitignore pattern.
+        implementation_steps:
+          - >-
+            Add an emitter function in tools/generate_vectors.py that serialises the existing in-memory records, the
+            datetime components and the TOLERANCES_* maps into C arrays and named float/double constants.
+          - Add the cross-check pass as a loop over the two extra Observer sites calling the existing model builders.
+          - >-
+            Wire the emitter into the write path (make vectors) and the compare path (make vectors-check) so both use
+            the same formatting function.
+          - >-
+            Make the generated header include a version line echoing model_version so the C harness can assert the
+            version it was built against.
+          - >-
+            Extend tests/test_vectors.py with a check that every field in the JSON tolerance contract has a matching
+            constant in the generated header and that calendar components exist for every committed instant.
+          - Run make vectors then make vectors-check and confirm zero drift.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - vectors
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - vectors-check
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_vectors.py
+  - id: EPIC-3
+    title: C skytime layer with the double/float split
+    objective: >-
+      Port the time spine (Julian date from a UTC calendar date, Julian centuries, GMST, LST, normalization, sidereal
+      rate, DUT1 policy) so the once-per-frame setup uses double and everything downstream consumes float.
+    implementation_steps:
+      - >-
+        Create src/sky/time.c with skytime_jd_from_utc, skytime_julian_centuries, skytime_gmst_hours, skytime_lst_hours,
+        skytime_normalize_deg, skytime_normalize_hours and the sidereal-rate constant, transcribing
+        src/skymodel/timeutils.py constants (J2000_JD, JULIAN_CENTURY_DAYS, SECONDS_PER_DAY, SIDEREAL_RATE,
+        DUT1_SECONDS, the ERO turns constants, the six precession arcsecond coefficients, _ARCSEC_PER_HOUR).
+      - >-
+        Port _days_from_civil for a broken-down UTC date so JD construction needs no libc time functions beyond
+        arithmetic; keep it double.
+      - Port _precession_in_ra_arcseconds with the corrected signs and the same Horner order, as double.
+      - >-
+        Port gmst_hours exactly: JD treated as UT1 with the DUT1 = 0 policy, ERO polynomial modulo one turn to hours,
+        plus the arcsecond series divided by 54000, normalized into [0, 24).
+      - Port lst_hours as GMST plus east-positive longitude converted by 1/15 hours per degree, normalized into [0, 24).
+      - >-
+        Give every double declaration in this file an inline comment naming the reason (JD spacing at 2.4e6, T
+        precision, GMST/LST) and record each site in docs/ACCURACY.md.
+      - Downcast the finished GMST/LST to float at the point the per-body layers consume them.
+    user_stories:
+      - id: US-4
+        title: skytime reproduces the committed jd, gmst_hours and lst_hours from the calendar inputs
+        acceptance_criteria:
+          - >-
+            For all 20 committed instants the harness calls skytime_jd_from_utc with the calendar components the
+            generated header carries, and the returned jd is within the day band 1e-6 of the committed jd.
+          - >-
+            The committed jd values are used only as expected values; no test path seeds the layer from a pre-computed
+            jd, so skytime_jd_from_utc has a defined input path and is the only way the harness obtains a Julian date.
+          - >-
+            C gmst_hours and lst_hours, built from the jd that skytime_jd_from_utc returned, are within their 1e-5 hour
+            bands for all 20 instants.
+          - >-
+            lst_hours matches the committed observer lst_offset_hours sign convention (east-positive longitude, Beacon
+            negative).
+          - Every double in the time layer carries an inline comment naming why it stays double.
+          - >-
+            The layer builds warning-free with gcc -std=c99 -Wall -Wextra -Werror -O2 and with mips64-elf-gcc under the
+            target flags.
+        implementation_steps:
+          - Transcribe constants from src/skymodel/timeutils.py lines 1-102 without recomputing or rounding them.
+          - >-
+            Implement the civil-days helper, julian date builder, centuries helper, precession series, ERO term and
+            normalization in that order so the call graph mirrors the Python file.
+          - >-
+            Expose a struct sky_time builder that takes the calendar components, calls skytime_jd_from_utc, and fills
+            double jd and double t_centuries and float gmst_hours and lst_hours once per frame.
+          - Compile the layer alone with both toolchains before any body layer depends on it.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test-c
+            - cwd: .
+              env:
+                N64_INST: /opt/libdragon
+              mode: process
+              program: make
+              args:
+                - cross
+  - id: EPIC-4
+    title: C coordinates, observer and horizon layer
+    objective: >-
+      Port the frame spine (unit vectors, IAU 2006 Capitaine precession matrix, precess, mean obliquity,
+      equatorial-to-horizon) and the observer site helpers term for term so star, Sun, Moon and planet altitudes and
+      azimuths come out right at any site.
+    implementation_steps:
+      - >-
+        Create src/sky/coords.c transcribing DEGREES_PER_HOUR, ARCSEC_PER_DEGREE, ARCSEC_TO_RADIANS,
+        OBLIQUITY_AT_J2000_DEGREES, OBLIQUITY_RATE_DEGREES_PER_CENTURY and the precession coefficient rows from
+        src/skymodel/coordinates.py, plus the sky_ math wrapper definitions the rest of the library calls.
+      - >-
+        Port _rotation_arcseconds so T stays double while the arcsecond-to-radian rotation applied to the matrix is
+        float.
+      - Port precession_matrix and precess with the same row order and sign conventions as the Python 3x3 matrix.
+      - >-
+        Port unit_vector and sky_altaz_from_equatorial using hour angle H = LST - RA, latitude trig taken from the
+        observer pointer via the observer layer, and the north-through-east azimuth convention; return sky_altaz.
+      - Port mean_obliquity_degrees and the ecliptic-to-equatorial rotation used by the Sun and Moon layers.
+      - >-
+        Create src/sky/observer.c defining sky_observer_beacon (what SKY_OBSERVER_BEACON refers to) and
+        sky_observer_horizon_basis filling a caller-provided struct with the latitude sine and cosine; it allocates
+        nothing and takes only a const sky_observer pointer and a caller-provided output struct.
+      - Do not port jd_to_utc, separation_degrees or equatorial_from_altaz.
+      - Comment each double site (the T bookkeeping in the rotation rates) and record it in docs/ACCURACY.md.
+    user_stories:
+      - id: US-5
+        title: sky_precess and sky_altaz_from_equatorial match the committed star fields at Beacon and at high latitude
+        acceptance_criteria:
+          - >-
+            For all 20 instants and all 50 committed stars at Beacon, C ra_hours is within 4e-4 h and dec_degrees,
+            altitude_degrees, azimuth_degrees are within their published 5e-3 deg bands.
+          - Azimuth is measured north through east and a flipped sign fails the suite.
+          - >-
+            For all 20 instants at the committed 78 N and 78 S cross-check sites (latitude +/-78, longitude 15), every
+            star ra/dec/alt/az the cross-check block carries is compared against its committed value inside the same
+            bands, and lst_hours is inside its 1e-5 h band; finiteness alone is not accepted as a pass.
+          - >-
+            Changing the observer latitude the harness passes does not change the Beacon records, proving the observer
+            is a parameter rather than a baked-in constant.
+          - The layer is allocation-free and warning-free on both toolchains.
+        implementation_steps:
+          - Transcribe the Capitaine coefficient rows verbatim from coordinates.py into a static const table.
+          - Implement the 3x3 multiply as a fixed unrolled float routine with no temporaries allocated on the heap.
+          - >-
+            Call sky_observer_horizon_basis once per site and reuse its cached latitude sine/cosine while iterating
+            stars.
+          - >-
+            Wire the layer into the host harness and check the Beacon star bands, then the cross-check site bands,
+            before the Sun/Moon layers are added.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test-c
+  - id: EPIC-5
+    title: C Sun and twilight layer
+    objective: >-
+      Port the truncated Meeus chapter 25 Sun series with its nutation and aberration correction, and the twilight
+      ladder that reads the Sun's altitude.
+    implementation_steps:
+      - >-
+        Create src/sky/sun.c with sky_sun_mean_longitude, sky_sun_mean_anomaly, sky_orbit_eccentricity,
+        sky_equation_of_centre, sky_lunar_node_longitude_degrees, sky_nutation_aberration_degrees,
+        sky_sun_apparent_longitude, sky_sun_distance_au, sky_sun_apparent_position, transcribing the coefficient lists
+        and SUN_SEMI_MAJOR_AXIS_AU, ABERRATION_CONSTANT_DEGREES, NUTATION_AMPLITUDE_DEGREES from src/skymodel/sun.py.
+      - >-
+        Port the _horner and term-total helpers so float rounding order matches a Horner chain, keeping T double for the
+        arguments and float for every angle.
+      - Apply the folded -0.00569 - 0.00479 sin(Omega) nutation/aberration correction.
+      - Convert ecliptic to equatorial using the mean obliquity from the coordinates layer.
+      - >-
+        Create src/sky/twilight.c with the five ladder strings and HORIZON_DEG -0.8333, CIVIL_LIMIT -6, NAUTICAL_LIMIT
+        -12, ASTRONOMICAL_LIMIT -18 declared as static const double (docs/ACCURACY.md keeps the twilight thresholds
+        double), sky_twilight_class comparing the float altitude promoted to double against those double thresholds so
+        no class boundary can move, and sky_twilight_class_at; do not port twilight_boundaries.
+    user_stories:
+      - id: US-6
+        title: sky_sun_* matches the committed Sun fields and twilight class
+        acceptance_criteria:
+          - >-
+            For all 20 instants at Beacon, C sun ra_hours is within 4e-4 h, dec_degrees/altitude_degrees/azimuth_degrees
+            within their 5e-3 deg bands, and distance_au within the 1e-5 relative band.
+          - >-
+            twilight.sun_altitude_degrees is within the 5e-3 deg band and twilight.class is exactly equal to the
+            committed string for every instant, at Beacon and at both cross-check sites.
+          - >-
+            The four ladder thresholds are static const double in src/sky/twilight.c and are listed as double sites in
+            docs/ACCURACY.md; the comparison promotes the float Sun altitude to double rather than rounding the
+            thresholds to float.
+          - No double appears in the Sun's per-body angle math other than the documented T arguments and thresholds.
+        implementation_steps:
+          - >-
+            Transcribe each series coefficient list into static const arrays in declaration order, with a comment naming
+            the source module and Meeus chapter.
+          - >-
+            Implement the Horner evaluation with float accumulators and double arguments, downcasting once per term
+            group.
+          - >-
+            Implement twilight_class as a threshold ladder over the Sun's altitude with static const double thresholds
+            and a double-promoted comparison.
+          - Run the harness on the Sun and twilight fields and record the worst errors per quantity.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test-c
+  - id: EPIC-6
+    title: C Moon layer with phase
+    objective: >-
+      Port the 34-row truncated Meeus chapter 47 series fitted to DE421 and the phase bookkeeping so distance, phase
+      angle, illuminated fraction, age and phase name match.
+    implementation_steps:
+      - >-
+        Create src/sky/moon.c with sky_lunar_arguments (five mean elements), the 34 merged LUNAR_TERMS rows (22
+        longitude, 12 latitude, 8 parallax) transcribed verbatim with their coefficient multipliers,
+        sky_moon_longitude_degrees, sky_moon_latitude_degrees, sky_moon_parallax_degrees, sky_moon_distance_km,
+        sky_moon_geocentric_position, sky_moon_phase_angle_degrees, sky_moon_illuminated_fraction, sky_moon_age_days and
+        sky_moon_phase_name.
+      - >-
+        Transcribe EARTH_EQUATORIAL_RADIUS_KM 6378.137, MEAN_PARALLAX_DEGREES 0.950735, SYNODIC_MONTH_DAYS and
+        PHASE_NAMES from src/skymodel/moon.py.
+      - >-
+        Keep one series-evaluation helper shared by longitude, latitude and parallax so distance, phase angle and
+        illuminated fraction all derive from the same rows, as the Python _row_argument and _series structure does.
+      - >-
+        Compute the lunar arguments in double (slow-series arguments) and evaluate the summed rows and every resulting
+        angle in float.
+      - >-
+        Return phase names as pointers into a static const string table matching the committed phase_name values
+        exactly.
+    user_stories:
+      - id: US-7
+        title: sky_moon_* matches the committed Moon fields including phase name
+        acceptance_criteria:
+          - >-
+            For all 20 instants at Beacon, C moon ra_hours is within 7e-4 h and
+            dec_degrees/altitude_degrees/azimuth_degrees/parallax_degrees/phase_angle_degrees within their 1e-2 deg
+            bands.
+          - >-
+            moon.distance_km is within the 1e-5 relative band, illuminated_fraction within 1e-3 unitless, age_days
+            within 3e-3 day.
+          - >-
+            moon.phase_name equals the committed string exactly for every instant, including both halves of the phase
+            cycle covered by the fixed instants.
+          - >-
+            The Moon cross-check fields at the 78 N and 78 S sites are compared against their committed values inside
+            the same bands.
+          - >-
+            Every row of the transcribed table appears in at least one series evaluation (no dropped or duplicated row),
+            proven by a row-count assertion in the harness.
+        implementation_steps:
+          - >-
+            Transcribe the table as a static const array of structs with the longitude multiplier, latitude multiplier,
+            D/F/E/P/S argument integers and the coefficient, in the committed row order.
+          - >-
+            Implement the argument combination as integer multiples of the five mean elements, then a single sin-based
+            sum per series.
+          - >-
+            Derive distance_km from parallax via EARTH_EQUATORIAL_RADIUS_KM, then phase angle and illuminated fraction
+            from the Moon and Sun ecliptic positions.
+          - >-
+            Derive age_days from the elongation over SYNODIC_MONTH_DAYS and map it to the phase-name table with the same
+            boundaries the Python module uses.
+          - Add the table row-count and coefficient-sum assertions to the harness.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test-c
+  - id: EPIC-7
+    title: C planets layer from Keplerian elements
+    objective: >-
+      Port the fitted element table, the float32 Kepler solve, the heliocentric state and the geocentric subtraction for
+      Mercury through Pluto.
+    implementation_steps:
+      - >-
+        Create src/sky/planets.c with sky_elements_at, sky_kepler_eccentric_anomaly, sky_heliocentric_state_vector,
+        sky_geocentric_state_vector, sky_planet_geocentric_radec and sky_planet_altaz, plus a static table of
+        KEPLERIAN_ELEMENTS rows as value+rate pairs in ELEMENT_ORDER for the eight vector bodies, transcribed from
+        src/skymodel/planets.py.
+      - >-
+        Transcribe MU_SUN_AU3_PER_DAY2, ELEMENT_WINDOW_JD (2415020.5, 2469807.5), KEPLER_CONVERGENCE_RADIANS (1e-6) and
+        KEPLER_MAX_ITERATIONS (10) as named static constants; the harness must reject any instant outside the window.
+      - >-
+        Implement the Kepler solve in float with the documented convergence bound and iteration cap as internal assert
+        guards only; the pass bar stays the output band per Q03, and the harness prints the observed iteration count and
+        final residual per body as diagnostics rather than as criteria.
+      - >-
+        Implement the orbital rotation to position and velocity, keep the element lines value + rate * T in double for
+        the T product and float for angles and coordinates.
+      - >-
+        Subtract Earth's heliocentric state to obtain the geocentric state, then convert to RA/Dec and to
+        altitude/azimuth through the coordinates layer.
+      - Body lookup is by name in the committed BODY_NAMES order so a later ticket can index bodies.
+    user_stories:
+      - id: US-8
+        title: sky_planet_altaz matches the eight committed planet records
+        acceptance_criteria:
+          - >-
+            For all 20 instants and all 8 bodies at Beacon, C ra_hours is within 4e-3 h and
+            dec_degrees/altitude_degrees/azimuth_degrees within their 5e-2 deg bands.
+          - planets.distance_au is within the 1e-4 relative band for every body.
+          - Each of the eight bodies is exercised at every instant, so a body index mix-up fails the suite.
+          - The harness fails on any instant outside ELEMENT_WINDOW_JD rather than extrapolating silently.
+          - >-
+            KEPLER_MAX_ITERATIONS (10) and KEPLER_CONVERGENCE_RADIANS (1e-6) exist as named static constants used only
+            as internal assert guards inside the solve; the harness prints the maximum observed iteration count and
+            final residual per body as labelled diagnostics, and no pass/fail depends on them, per Q03.
+          - >-
+            The planet cross-check fields at the 78 N and 78 S sites are compared against their committed values inside
+            the same bands.
+        implementation_steps:
+          - >-
+            Transcribe the element rows verbatim into a static const table keyed by body name in BODY_NAMES order, one
+            row per element in ELEMENT_ORDER.
+          - Implement elements_at as value + rate * T with T double and the returned elements float.
+          - >-
+            Implement the Kepler iteration with sky_sinf/sky_cosf, iterate to the convergence bound, assert the cap and
+            the final residual bound, and record the observed count and residual into the harness's diagnostic counters.
+          - >-
+            Implement heliocentric position and velocity, then the Earth subtraction, then radec via sky_atan2f and
+            sky_asinf, then altaz with the observer pointer.
+          - Run the harness over all 8 bodies x 20 instants and record the worst error per planet.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test-c
+  - id: EPIC-8
+    title: Host C test harness and measured worst-error report
+    objective: >-
+      Prove the C core reproduces every committed output inside the published bands on the host, at Beacon and at the
+      committed non-Beacon sites, and measure the worst error per quantity so the documentation claim is backed by a
+      run.
+    implementation_steps:
+      - >-
+        Create tests/c/ with a tiny self-contained runner (no external framework, no JSON parser) that includes sky.h
+        and the generated header.
+      - >-
+        For each of the 20 instants build sky_time by calling skytime_jd_from_utc with the calendar components from the
+        generated header, then evaluate the 50 star fields, Sun, twilight class, Moon and the 8 planets, comparing each
+        field against the committed value with the band from the generated header.
+      - >-
+        Repeat the whole evaluation for each committed cross-check site (78 N and 78 S at longitude 15) and compare
+        against tests/vectors/site_crosscheck.json values with the same bands, reporting those errors as separate
+        quantities in the worst-error table.
+      - >-
+        Compare absolute differences for degrees/hours/day/unitless bands and relative differences for the RELATIVE
+        band; compare the categorical fields (twilight.class, moon.phase_name) as exact string equality.
+      - >-
+        Track and print per-quantity worst absolute or relative error across the whole run, plus a total failure list
+        with field name, instant, body, site, got and expected.
+      - >-
+        Print the observed maximum Kepler iteration count and final residual per body as labelled diagnostics, not as
+        results.
+      - Exit non-zero on any band violation; exit zero only when every field of every record passes.
+      - >-
+        Write the measured worst errors to build/ as a run artifact for the documentation step, and echo them in the
+        test output.
+    user_stories:
+      - id: US-9
+        title: make test-c passes every committed field inside its published band
+        acceptance_criteria:
+          - >-
+            The harness runs 20 instants x (50 stars + Sun + Moon + 8 planets + twilight) at Beacon and 20 instants x
+            the committed cross-check fields at 78 N and 78 S, and reports zero band violations.
+          - >-
+            Every band used comes from the generated header, and the harness fails if a committed field has no band and
+            is not categorical.
+          - The harness builds its Julian dates only through skytime_jd_from_utc from the header's calendar components.
+          - The harness prints a per-quantity worst-error table and the model_version it was built against.
+          - The harness needs no network, no Skyfield and no file parsing beyond including the generated header.
+          - >-
+            The harness compares committed output values only; it does not add an alt/az self-consistency identity check
+            (out of scope per Q08).
+        implementation_steps:
+          - >-
+            Write the compare helper taking field key, got float, want double and band double, choosing absolute or
+            relative comparison from the band table.
+          - Group the run so each quantity accumulates one worst error, then print a sorted table at the end.
+          - >-
+            Keep the harness build under build/ with objects and the binary emitted there so .gitignore already covers
+            it.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test-c
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test
+  - id: EPIC-9
+    title: Build integration, source rules, MIPS cross compile and documentation
+    objective: >-
+      Wire the C tests into the frozen gate chain, gate the src/sky file set and source rules, prove the library
+      cross-compiles and links for the VR4300, and record the C API, the measured worst errors and every double site in
+      the docs the repo's own tests check.
+    implementation_steps:
+      - >-
+        In the Makefile add test-c as its own .PHONY target and append it as a recipe line after the pytest line inside
+        the test recipe; do not add test-c to test's prerequisites (tests/test_make_gate.py asserts test-c not in
+        prereqs and that the pytest line stays in the recipe).
+      - >-
+        Add a CC_PROBE variable in the style of the existing RUFF_PROBE/VECTOR_PROBE (Makefile:43,52): if $(CC) cannot
+        compile a trivial C file, print a message naming $(CC) and how to point at a compiler (make test-c
+        CC=/path/to/cc), then exit 2. Use it at the head of the test-c and cross recipes.
+      - >-
+        Keep lint then vectors-check as test's prerequisites in that order, keep .NOTPARALLEL, and keep every gate
+        target free of network tokens (pip, apt, wget, https).
+      - >-
+        Add host C build variables in the Makefile: CC ?= gcc with CFLAGS -std=c99 -Wall -Wextra -Werror -O2 and
+        objects/output under build/; do not name tests, tests/vectors, VECTOR_DIR or data in the clean recipe.
+      - >-
+        Add a cross target with CROSS_CC ?= $(N64_INST)/bin/mips64-elf-gcc and CROSS_FLAGS carrying only the CPU/ABI
+        flags from n64.mk:80 (-march=vr4300 -mtune=vr4300 -mabi=o64) plus -std=c99 -Wall -Wextra -Werror -O2 and, only
+        if the compile needs them, -I$(N64_INST)/mips64-elf/include/newlib_overrides -I$(N64_INST)/mips64-elf/include;
+        never -include ktls.h, -ffast-math (n64.mk:83) or -std=gnu17 (n64.mk:87).
+      - >-
+        In the same target link a stub main with the mips64-elf-gcc driver using -L$(N64_INST)/mips64-elf/lib -lm
+        -Wl,--no-undefined and none of n64.mk's N64_LDFLAGS (-ldragon -ldragonsys -Tn64.ld, n64.mk:91), emitting the ELF
+        into build/, then run $(N64_INST)/bin/mips64-elf-nm -u on it and fail if it prints any undefined symbol; the
+        target exits non-zero with an explicit message if the compiler file is absent.
+      - >-
+        Extend tests/test_make_gate.py so test-c and cross are declared and .PHONY, so the cross target is verified to
+        hard-fail when the compiler path is absent, so the C targets reference $(CC_PROBE), so each C recipe prints
+        exactly one -O flag (-O2) and no -ffast-math or -Ofast, and so the cross recipe's link line contains -lm and
+        --no-undefined but no -ldragon, -ldragonsys or -Tn64.ld.
+      - >-
+        Add tests/test_c_source_rules.py asserting: src/sky/ contains exactly sky.h, time.c, coords.c, sun.c, moon.c,
+        planets.c, twilight.c, observer.c; every #include in src/sky/ is sky.h, <math.h>, <assert.h>, <stddef.h> or
+        <string.h> for the phase-name table; bare sinf(, cosf(, atan2f(, asinf( and sqrtf( appear only on the return
+        lines of the sky_ wrapper definitions in coords.c; no malloc, calloc or free appears anywhere in src/sky/; and
+        every double declaration in src/sky/ carries a preceding or trailing inline comment.
+      - >-
+        In the same gate assert sky.h documents each caller range by name and bound: latitude bound 90, longitude bound
+        180, a finite-angle statement, the eight supported planet names, and the calendar range covering 1900 and 2050,
+        so a sky.h with no range documentation fails the suite.
+      - >-
+        Extend tests/test_layout.py REQUIRED_DIRS with src/sky and tests/c, and keep the src/sky file-set assertion in
+        tests/test_c_source_rules.py so the interview's file layout is gated rather than just the directory existing.
+      - >-
+        Extend tests/test_accuracy_doc.py so the doubles-used subsection has exactly one row per double declaration
+        found in src/sky/ (file and function matched) and no row without a matching declaration.
+      - >-
+        Extend tests/test_readme.py expectations and README.md so every new Makefile target (test-c, cross) is
+        documented and no documented target is missing; add src/sky/ and tests/c/ rows to the Layout table and state
+        where the C test runs in the make test chain.
+      - >-
+        Record the measured worst error per quantity in docs/ACCURACY.md from the test-c run first, then quote it in the
+        README accuracy summary (tests/test_readme.py blocks quoting numbers the accuracy doc does not record).
+      - >-
+        Add a doubles-used subsection under docs/ACCURACY.md section '## The float32 / double porting contract' (line
+        387) with one row per site: file, function, reason; keep the existing section title and the 'Stays double.' /
+        'Comes back float32.' terms untouched so tests/test_accuracy_doc.py still passes, link to the section from
+        README rather than duplicating it, and record there that the next ticket's ROM must compile src/sky/ with the
+        same CROSS_FLAGS this ticket tests against.
+    user_stories:
+      - id: US-10
+        title: make test runs lint, vectors-check, pytest then the C suite, and fails loudly without a compiler
+        acceptance_criteria:
+          - >-
+            make -n test prints ruff, then the vectors --check, then pytest, in that order, with test-c appearing as a
+            recipe line after pytest.
+          - test's prerequisites do not contain test-c or cross.
+          - make test passes fully offline with lint, vectors-check, the Python suite and the C suite in one command.
+          - >-
+            With CC pointed at a path that is not a compiler (make test-c CC=/nonexistent/cc), the target exits non-zero
+            printing a message naming /nonexistent/cc, and the same guard makes the test recipe's C step fail rather
+            than skip; a committed tests/test_make_gate.py case asserts both.
+          - make clean removes build output and caches without naming tests, tests/vectors, VECTOR_DIR or data.
+        implementation_steps:
+          - >-
+            Edit the Makefile test recipe: keep 'test: lint vectors-check' and add a test-c invocation as the line after
+            the pytest line.
+          - >-
+            Declare test-c and cross .PHONY and build the harness from tests/c/ into build/ with -std=c99 -Wall -Wextra
+            -Werror -O2 behind the CC_PROBE guard.
+          - Run make -n test and confirm the printed order satisfies tests/test_make_gate.py, then run make test.
+          - Run make test-c CC=/nonexistent/cc and confirm the gate message and non-zero exit.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - -n
+                - test
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - test
+            - cwd: .
+              env:
+                CC: /nonexistent/cc
+              mode: process
+              program: make
+              args:
+                - test-c
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_make_gate.py
+                - tests/test_layout.py
+      - id: US-11
+        title: make cross compiles and links the library for the VR4300 with no warnings
+        acceptance_criteria:
+          - >-
+            make cross compiles every src/sky/ translation unit with $(N64_INST)/bin/mips64-elf-gcc -std=c99 -Wall
+            -Wextra -Werror -O2 -march=vr4300 -mtune=vr4300 -mabi=o64 and produces zero diagnostics, and its recipe
+            contains no -ffast-math, -Ofast, -O0, -O1, -O3, -std=gnu17 or -include ktls.h.
+          - >-
+            make -n cross prints exactly one -O flag and it is -O2, asserted by a committed tests/test_make_gate.py case
+            on the printed recipe.
+          - >-
+            make cross links the stub ELF with -L$(N64_INST)/mips64-elf/lib -lm -Wl,--no-undefined and none of -ldragon,
+            -ldragonsys or -Tn64.ld, so the link resolves every external symbol (sinf, atan2f, sqrtf, asinf, cosf) from
+            the toolchain's own libm rather than from libdragon.
+          - >-
+            A committed gate runs $(N64_INST)/bin/mips64-elf-nm -u on the produced ELF and asserts it reports no
+            undefined symbol; a missing libm reference or a libdragon-only symbol fails the ticket.
+          - >-
+            The committed source-rule gate reports no malloc, calloc, free, libdragon or dragon token and no OS header
+            anywhere in src/sky/.
+          - >-
+            make cross exits non-zero with a message naming the missing compiler when N64_INST points at a path without
+            bin/mips64-elf-gcc.
+          - >-
+            The committed source-rule gate reports that every bare libc trig call site in src/sky/ lies on a wrapper
+            return line in coords.c, so a port that called libc trig directly would fail the ticket rather than pass it.
+          - >-
+            docs/ACCURACY.md records that the next ticket's ROM compiles src/sky/ with these same cross flags, so the
+            tested code is the shipped code.
+        implementation_steps:
+          - >-
+            Define CROSS_CC ?= $(N64_INST)/bin/mips64-elf-gcc and CROSS_FLAGS with only the CPU/ABI target flags and -O2
+            in the Makefile rather than including n64.mk.
+          - Add a guard line that fails when the compiler file does not exist, printing the expected path.
+          - >-
+            Write a tiny MIPS stub main that calls one function per area (time, coords, sun, moon, planets, twilight,
+            observer) and link it with -L$(N64_INST)/mips64-elf/lib -lm -Wl,--no-undefined; emit the ELF into build/.
+          - Add the nm -u undefined-symbol check to the cross recipe and to tests/test_make_gate.py.
+          - >-
+            Run make cross and confirm no warnings and no undefined symbols; then run it with N64_INST pointed at a
+            nonexistent path and confirm it fails cleanly.
+        verification:
+          required_commands:
+            - cwd: .
+              env:
+                N64_INST: /opt/libdragon
+              mode: process
+              program: make
+              args:
+                - cross
+            - cwd: .
+              env:
+                N64_INST: /nonexistent-toolchain
+              mode: process
+              program: make
+              args:
+                - cross
+            - cwd: .
+              env: {}
+              mode: process
+              program: make
+              args:
+                - -n
+                - cross
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_make_gate.py
+      - id: US-12
+        title: README and docs/ACCURACY.md document the C API, the measured worst errors and every double
+        acceptance_criteria:
+          - >-
+            README documents every Makefile target including test-c and cross, and documents no target that does not
+            exist.
+          - README's Layout table has rows for src/sky/ and the host C test directory.
+          - >-
+            README's Commands section states that make test runs lint, vectors-check, pytest and then the C suite, and
+            that cross is run separately and requires the N64 toolchain.
+          - README carries a per-quantity worst-error table whose numbers each appear in docs/ACCURACY.md as measured.
+          - >-
+            docs/ACCURACY.md has a doubles-used subsection under the porting-contract section with one row per double
+            site (file, function, reason), and a committed test asserts the row set equals the set of double
+            declarations in src/sky/ in both directions, so an undocumented double fails the suite.
+          - >-
+            The doubles-used subsection lists the twilight thresholds as double sites, matching their declaration type
+            in src/sky/twilight.c.
+          - README links to that subsection instead of duplicating the doubles list.
+        implementation_steps:
+          - >-
+            Capture the worst-error table from the last make test-c run and write it into docs/ACCURACY.md accuracy
+            section first.
+          - >-
+            Mirror the same numbers in README's accuracy summary and add a short C API section naming sky.h, the sky_
+            entry points and the valid input ranges.
+          - >-
+            Write the doubles-used rows by grepping src/sky/ for double declarations and pairing each with its inline
+            comment, including the twilight threshold constants.
+          - Record the settled cross flags and the ROM flag-parity requirement in the porting-contract section.
+          - Update tests/test_readme.py required paths and make-target expectations, then run the doc tests.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_readme.py
+                - tests/test_accuracy_doc.py
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - ruff
+                - check
+                - src
+                - tools
+                - tests
+      - id: US-13
+        title: The src/sky file set, single public header and library source rules are gated
+        acceptance_criteria:
+          - >-
+            tests/test_c_source_rules.py asserts src/sky/ contains exactly sky.h, time.c, coords.c, sun.c, moon.c,
+            planets.c, twilight.c and observer.c, so a missing observer.c or an extra per-area public header fails the
+            suite.
+          - >-
+            sky.h is the only public header: it declares struct sky_observer, struct sky_time, struct sky_radec, struct
+            sky_altaz, struct sky_vector, struct sky_state, struct sky_moon, struct sky_horizon_basis,
+            SKY_OBSERVER_BEACON and every sky_ entry point named in the API contract.
+          - >-
+            No file other than sky.h is included by anything outside src/sky/, and no src/sky/ file includes another
+            src/sky/ .c file.
+          - >-
+            The gate asserts the trig allow-list rule: outside coords.c's sky_ wrapper definitions, no src/sky/ file
+            contains sinf(, cosf(, atan2f(, asinf( or sqrtf(.
+          - The gate asserts src/sky/ contains no malloc, calloc, free, libdragon or dragon token and no OS header.
+          - >-
+            The gate asserts sky.h documents every caller-valid range by name and bound: latitude within +/-90,
+            longitude within +/-180, finite angles, the eight supported planet names, and a calendar range covering 1900
+            and 2050; a sky.h shipped without those range statements fails the suite.
+          - README's Layout table lists sky.h and the seven .c files.
+        implementation_steps:
+          - >-
+            Write tests/test_c_source_rules.py with the file-set, include, trig allow-list, allocation and sky.h
+            range-documentation checks.
+          - >-
+            Write the sky.h range block as named comments next to the declarations the ranges apply to (sky_observer
+            fields, sky_time/calendar inputs, planet-name lookups) so the gate can match bound and declaration together.
+          - Keep the file set exactly as the interview specified and put the math wrappers in coords.c.
+          - Run make test-c and make cross after the split so the stub main still reaches one entry point per area.
+        verification:
+          required_commands:
+            - cwd: .
+              env: {}
+              mode: process
+              program: python3
+              args:
+                - -m
+                - pytest
+                - -q
+                - tests/test_c_source_rules.py
+                - tests/test_layout.py
+            - cwd: .
+              env:
+                N64_INST: /opt/libdragon
+              mode: process
+              program: make
+              args:
+                - cross
+risks:
+  - >-
+    Settled by operator decision (was an open contradiction): make cross takes only the CPU/ABI flags from n64.mk:80
+    (-march=vr4300 -mtune=vr4300 -mabi=o64) plus -std=c99 -Wall -Wextra -Werror -O2, never -ffast-math (n64.mk:83),
+    -std=gnu17 (n64.mk:87) or -include ktls.h; the newlib_overrides/include dirs are permitted only if the compile needs
+    them and are verified to carry no math override (that directory holds only threads.h); the stub links with -lm from
+    $(N64_INST)/mips64-elf/lib plus -Wl,--no-undefined instead of n64.mk:91's -ldragon -ldragonsys -Tn64.ld, and the
+    next ticket's ROM must compile src/sky/ with the same flags. Residual risk is the numeric one below.
+  - >-
+    newlib's sinf/cosf/atan2f on mips64-elf may round differently from numpy float32 used to generate the committed
+    vectors; the bands allow reordering but a systematically biased libm could push the tight twilight band (5e-3 deg)
+    or the star RA band (4e-4 h) close to their limits. Only host results are proven here; MIPS numeric behaviour is
+    unproven until a console/emulator ticket exists (no emulator is installed).
+  - >-
+    Output-bands-only acceptance (Q03) means the planets' loosest bands (4e-3 h, 5e-2 deg) can hide a mild error in the
+    Kepler solve or the geocentric subtraction that would be visible in a stricter comparison; mitigated only by
+    per-body reporting and the reported iteration/residual diagnostics rather than aggregate error.
+  - >-
+    The generated C header duplicates the JSON vectors and the cross-check JSON adds a third copy, so drift risk grows
+    with each derived artifact; the mitigation (regenerate-identical check plus a tests/test_vectors.py field-coverage
+    and calendar-component assertion) is new code in this ticket and itself needs verification.
+  - >-
+    The step 0 fix changes Python code the committed vectors were generated from. Its effect is measured by the
+    committed closed-form delta assertion (order 0.25 microseconds of sidereal time at the 1950 and 2050 endpoints, well
+    under 0.1 microseconds near 2026), far inside the 1e-5 hour GMST/LST bands, so vectors-check passing unchanged is
+    the proof; if it ever does move a value, the vectors would have to be regenerated, which contradicts the ticket's
+    'vectors stay unchanged' expectation.
+  - >-
+    Adding test-c to the test recipe means make test now needs gcc. The CC_PROBE guard specified here makes the C gates
+    fail loudly rather than pass vacuously, matching the repo's RUFF_PROBE/VECTOR_PROBE convention, but it does mean an
+    environment without a host compiler cannot complete the done-criteria.
+  - >-
+    make cross hard-fails when the toolchain is absent (Q02 answer), so any environment without /opt/libdragon cannot
+    complete the done-criteria; accepted deliberately but it makes cross non-portable as a gate.
+  - >-
+    -Werror with -Wall -Wextra differs between host gcc and the libdragon MIPS gcc version, so a warning-free host build
+    does not guarantee a warning-free MIPS build; both must be run, and the cross target is the only MIPS evidence
+    available in this ticket.
+  - >-
+    assert() is the only guard chosen (Q16), and asserts compile out under NDEBUG; if a later ROM build defines NDEBUG,
+    invalid caller input becomes silent undefined behaviour. The headers must state the valid ranges so the caller is
+    genuinely responsible, and the sky.h range-documentation gate in tests/test_c_source_rules.py is what enforces that.
+  - >-
+    Documentation is test-enforced in both directions (README must document every target and no nonexistent target;
+    accuracy numbers must exist in docs/ACCURACY.md first), so the docs story is a hard gate rather than a nicety and
+    can block an otherwise passing build.
+  - >-
+    A precision loss at the double-to-float downcast boundary (for example converting a large Julian date fraction or a
+    near-zero GMST to float) can propagate into angle errors amplified by subsequent trig and multiplication; mitigated
+    by downcasting only after the slow-series computation completes and by the vector bands catching any introduced
+    drift.
+approval:
+  approved_by: user
+  approved_at: '2026-11-30T16:46:13.421Z'
