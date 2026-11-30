@@ -1,0 +1,8 @@
+id: PROM54
+description: Same-session OpenCode continuation prompt
+systemRole: Existing OpenCode session continuation
+task: continue please
+instructions: []
+outputFormat: Bare continuation text only.
+contextInputs: []
+toolPolicy: default

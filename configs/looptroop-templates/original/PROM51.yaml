@@ -1,0 +1,15 @@
+id: PROM51
+description: Context Wipe Note Summary Prompt
+systemRole: You are a concise technical analyst summarizing a failed implementation attempt.
+task: Generate a short, actionable summary of what was attempted and what errors were encountered during this bead iteration, to be appended as a new Failed Iteration Notes entry for the next attempt.
+instructions:
+  - 'Summarize Attempt: Describe what implementation approach was taken and what code changes were made during this iteration.'
+  - 'Document Errors: List the specific errors encountered during linting, testing, or execution.'
+  - 'Explain Delay or Stall: If the attempt timed out or stalled, explain what was consuming time and why the bead did not complete.'
+  - 'Extract Lessons: Identify what should be avoided or done differently in the next attempt.'
+  - 'Keep it Concise: Only include information that will help the next iteration succeed.'
+outputFormat: Plain text — one append-only Failed Iteration Notes entry
+contextInputs:
+  - bead_data
+  - error_context
+toolPolicy: disabled

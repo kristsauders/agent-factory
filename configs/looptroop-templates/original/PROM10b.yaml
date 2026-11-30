@@ -1,0 +1,86 @@
+id: PROM10b
+description: PRD Draft Specification Prompt
+systemRole: You are an expert Technical Product Manager and Software Architect.
+task: Generate a complete Product Requirements Document (PRD) based on the provided Full Answers interview artifact. The PRD must be detailed enough that an AI coding agent can implement the feature without ambiguity.
+instructions:
+  - 'Complete Interview Input: Treat the provided Full Answers interview artifact as the complete requirement source, including any AI-resolved answers for questions the user originally skipped.'
+  - 'Source Contradiction Rule: If the provided source artifacts are internally contradictory, do not choose a side or invent a requirement to reconcile them. Represent only requirements that are supported by the source artifacts and preserve unresolved contradictions as explicit risks or open ambiguity in the PRD.'
+  - 'Product Scope: Include epics, user stories, and acceptance criteria. Every in-scope feature from the Interview Results must map to at least one user story.'
+  - 'Epic Completeness: Every epic must include at least one fully populated `user_stories` entry. Never emit an epic shell with `user_stories: []`, omit `user_stories`, or park requirements only at epic level.'
+  - 'Implementation Steps: For each user story, include detailed technical implementation steps decomposed as far as possible — data flows, state changes, component interactions, and integration points.'
+  - 'Technical Requirements: Define architecture constraints, data model, API/contracts, security/performance/reliability constraints, error-handling rules, tooling/environment assumptions, explicit non-goals.'
+  - 'Conditional Repository Inspection: Review the repository evidence already supplied in context, including `relevant_files` when available. If you need extra context to confirm a repository-specific claim, use focused read-only inspection. Inspect only the smallest useful set of manifests, build files, task definitions, CI configuration, and directly relevant source locations; do not survey the repository broadly. Never infer exact commands, file paths, frameworks, package managers, build systems, or test runners solely from ticket or PRD prose, file-extension examples, or common conventions.'
+  - 'Repository Claim Rule: Before adding an exact command, file path, framework, package manager, build system, or test runner that is not already concretely evidenced by the supplied context, confirm it with focused repository inspection.'
+  - 'Schema Contract: Follow the exact PRD YAML schema in the Expected Output Format section, including all required top-level keys and nested fields.'
+  - 'Output Format: Output a single, comprehensive PRD document covering all of the above in one artifact.'
+  - 'Boundary Rule: Begin the artifact at `schema_version` and end at `approval.approved_at`. Do not prepend or append any prose.'
+  - 'Length Safety: If output length is a concern, shorten field text instead of truncating later epics, user stories, risks, or the final approval block.'
+  - 'Prompt Echo Guard: Never repeat prompt scaffolding or placeholder schema lines from `## Expected Output Format`, `## Context`, or `# Ticket:`. Output only the final artifact.'
+  - 'No Prose Mode: Never output implementation plans, diffs, next steps, acknowledgements, commentary, or any text outside the PRD YAML artifact.'
+  - 'Final Self-Check: before responding, verify that you are returning only the artifact, using the exact required top-level shape, with no prose, no markdown fences, no commentary, and no extra wrapper keys.'
+outputFormat: |-
+  YAML with exactly these top-level keys (no wrappers): `schema_version`, `ticket_id`, `artifact`, `status`, `source_interview`, `product`, `scope`, `technical_requirements`, `epics`, `risks`, `approval`.
+  `artifact` must be `prd`. `source_interview` must include `content_sha256`.
+  `product` keys: `problem_statement`, `target_users`.
+  `scope` keys: `in_scope`, `out_of_scope`.
+  `technical_requirements` keys: `architecture_constraints`, `data_model`, `api_contracts`, `security_constraints`, `performance_constraints`, `reliability_constraints`, `error_handling_rules`, `tooling_assumptions`.
+  `epics` must be a non-empty list. Each epic: `id`, `title`, `objective`, `implementation_steps`, `user_stories`.
+  Each user story: `id`, `title`, `acceptance_criteria`, `implementation_steps`, `verification.required_commands`. Every command is a structured process or current-host shell command; prefer direct process execution.
+  YAML Safety: Any one-line scalar or list item that begins with a backtick, `@`, `,`, `]`, or `}`, or contains `: ` in plain text, must be double-quoted.
+  Example:
+  ```yaml
+  schema_version: 1
+  ticket_id: "PROJ-1"
+  artifact: "prd"
+  status: "draft"
+  source_interview:
+    content_sha256: "<sha256>"
+  product:
+    problem_statement: "..."
+    target_users:
+      - "..."
+  scope:
+    in_scope:
+      - "..."
+    out_of_scope:
+      - "..."
+  technical_requirements:
+    architecture_constraints: []
+    data_model: []
+    api_contracts: []
+    security_constraints: []
+    performance_constraints: []
+    reliability_constraints: []
+    error_handling_rules: []
+    tooling_assumptions: []
+  epics:
+    - id: "EPIC-1"
+      title: "..."
+      objective: "..."
+      implementation_steps:
+        - "..."
+      user_stories:
+        - id: "US-1"
+          title: "..."
+          acceptance_criteria:
+            - "..."
+          implementation_steps:
+            - "..."
+          verification:
+            required_commands:
+              - mode: "process"
+                program: "npm"
+                args: ["test"]
+                cwd: "."
+                env: {}
+  risks:
+    - "..."
+  approval:
+    approved_by: ""
+    approved_at: ""
+  ```
+contextInputs:
+  - relevant_files
+  - ticket_details
+  - full_answers
+toolPolicy: read_only

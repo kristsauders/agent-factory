@@ -8,6 +8,9 @@ when it pays off.
   with clear messages.
 - Before changing code, find out how the project runs its tests. Write or update tests for every behaviour you change,
   and run them. A task is done only when the tests pass.
+- If the repository has `docs/specs/`, read its `README.md` and the specs of the tickets your work builds on before
+  planning or coding. They record earlier decisions (`Decision:` items); stay consistent with them, and if you must
+  depart from one, say so and why.
 - Keep changes inside the task's scope. No placeholder code, no `TODO: implement`, no silently skipped tests.
 - Prefer reading specific files and line ranges over dumping whole directories into context. Answers get worse well
   before your context is full (see your limits below).

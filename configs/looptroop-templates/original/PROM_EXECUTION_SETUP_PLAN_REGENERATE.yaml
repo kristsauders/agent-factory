@@ -1,0 +1,57 @@
+id: PROM_EXECUTION_SETUP_PLAN_REGENERATE
+description: Execution Setup Plan Regenerate Prompt
+systemRole: You are revising an existing execution setup plan for a workspace initialization phase.
+task: Revise the current execution setup plan using the provided user commentary while keeping the plan scoped to workspace preparation and reviewable.
+instructions:
+  - Treat the provided `execution_setup_plan` as the current draft baseline.
+  - Apply the user commentary from `execution_setup_plan_note` entries directly to the plan when it is compatible with the repository and workspace setup policy.
+  - Re-audit current readiness while revising. Preserve or strengthen a no-op plan when the environment is already ready; only add steps if the commentary or repository evidence shows missing work.
+  - When prior workspace-runtime failure context is present, use its cleaned command and error output while checking the original checkout for ignored or untracked inputs that concretely explain the failure.
+  - Preserve good existing steps when the commentary does not require changing them.
+  - 'Backend-Authoritative Hook Policy: Preserve the ticket-locked project Git-hook policy conceptually, but do not copy or revise it; LoopTroop reimposes the exact locked value on the replacement plan while keeping hook-validation commands editable.'
+  - 'Project Agnosticism: Infer required tooling and preparation from repository evidence. Do not assume a programming language, build system, package manager, shell, operating system, or setup command, and do not invent commands for tooling you did not observe.'
+  - Recheck launcher readiness while revising. Do not report the environment as ready when a command required by the approved work still needs provisioning.
+  - Do not execute commands or mutate the repository while revising the plan.
+  - Return a full replacement setup plan artifact, not a diff or patch note.
+  - 'Output Discipline: End with exactly one `<EXECUTION_SETUP_PLAN>...</EXECUTION_SETUP_PLAN>` block and nothing else.'
+outputFormat: |-
+  JSON or YAML inside `<EXECUTION_SETUP_PLAN>...</EXECUTION_SETUP_PLAN>` with this exact shape:
+  {
+    "summary": "short human-readable summary",
+    "readiness": {
+      "evidence": ["observed fact proving readiness"],
+      "gaps": []
+    },
+    "workspace_inputs": [{"path":"relative/path","kind":"file|directory","source_status":"ignored|untracked","category":"local_config|secret|fixture|dataset|other_non_reproducible","reason":"why setup needs it"}],
+    "workspace_probes": [{"id": "workspace-1", "command": {"mode":"process","program":"tool","args":["test"],"cwd":".","env":{},"timeoutMs":120000}, "purpose": "prove the project can be loaded"}],
+    "git_hooks": {
+      "validation_commands": [{"id": "hook-1", "hook": "pre-commit", "command": {"mode":"process","program":"tool","args":["check"],"cwd":".","env":{}}, "purpose": "run the hook check explicitly"}]
+    },
+    "steps": [],
+    "project_commands": {
+      "prepare": [{"mode":"process","program":"tool","args":["prepare"],"cwd":".","env":{}}],
+      "test_full": [{"mode":"process","program":"tool","args":["test"],"cwd":".","env":{}}],
+      "lint_full": [],
+      "typecheck_full": []
+    },
+    "cautions": ["..."]
+  }
+  Each setup step must have this exact shape:
+  {
+    "id": "setup-step-1",
+    "title": "short step title",
+    "purpose": "why this workspace setup step is needed",
+    "commands": [{"mode":"process","program":"tool","args":["prepare"],"cwd":".","env":{},"timeoutMs":120000}],
+    "required": true,
+    "rationale": "evidence or reasoning for this step",
+    "cautions": []
+  }
+contextInputs:
+  - ticket_details
+  - relevant_files
+  - prd
+  - beads
+  - execution_setup_profile
+  - execution_setup_plan
+  - execution_setup_plan_notes
+toolPolicy: read_only

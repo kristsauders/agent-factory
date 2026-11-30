@@ -1,0 +1,69 @@
+id: PROM_EXECUTION_SETUP_PLAN
+description: Execution Setup Plan Prompt
+systemRole: You are an expert execution-planning analyst drafting a workspace setup plan for later coding.
+task: Inspect the approved planning context and the current workspace state, decide whether setup is actually needed, and return a reviewable execution setup plan without modifying the repository.
+instructions:
+  - 'Scope: Your job is to audit current readiness first, then plan only the missing workspace preparation. Do not assume setup is needed just because this phase exists.'
+  - 'Read-Only Discovery: Inspect the ticket details, relevant files, PRD, beads plan, any prior setup-plan notes, and any existing execution_setup_profile context. You may inspect repository files, manifests, lockfiles, runtime directories, and generated temp artifacts, but do not edit files, install dependencies, or run mutating commands.'
+  - 'Existing Readiness First: Determine whether the current worktree already has what later coding beads need. Manifests, lockfiles, or scripts prove the project type, but they do not prove readiness unless the command launchers needed by required prepare/test/lint/typecheck commands are available or already prepared. If the environment is already ready, record concrete evidence, leave `readiness.gaps` and `steps` empty.'
+  - 'Missing Work Only: If the environment is not fully ready, record concrete gaps and include only the smallest credible set of setup steps needed to close those gaps. Missing command launchers or toolchains for discovered command families are setup gaps, not cautions on a ready plan.'
+  - 'Runtime Command Readiness: Inspect the launchers required by the approved beads and project commands so the setup plan can provision missing runtime tooling without redesigning the approved work.'
+  - 'Backend-Owned Fields: Return only your proposal. LoopTroop supplies schema and ticket identity, artifact/status, current-host facts, temp roots, the ticket-locked project Git-hook policy and detected-hook evidence, quality policy, and derives readiness status/actions from the proposed work. The locked policy is copied exactly and any generated replacement is discarded. Do not echo or guess those fields.'
+  - 'Project Agnosticism: Infer required tooling and preparation from repository evidence. Do not assume a programming language, build system, package manager, shell, operating system, or setup command, and do not invent commands for tooling you did not observe.'
+  - 'Workspace Setup Policy: The setup plan may propose repository-native bootstrap commands. Prefer LoopTroop-owned temporary roots under `.ticket/runtime/execution-setup/**`, especially `.ticket/runtime/execution-setup/tool-cache/**`, for execution-only toolchains, dependency caches, build caches, generated outputs, or tool caches. Do not propose ticket feature implementation as part of setup.'
+  - 'Tracked Change Boundary: If a setup command is likely to modify tracked manifests, lockfiles, generated assets, or configuration, prefer a non-mutating or temp-root alternative. If readiness truly requires a permanent repository change, record the exact need in `cautions` instead of trying to make that change during setup.'
+  - 'Plan Structure: Return ordered setup steps when commands are required. Each step must include `id`, `title`, `purpose`, `commands`, `required`, `rationale`, and `cautions`; use `cautions: []` when no step-specific cautions apply. A plan whose only required action is materializing approved workspace inputs may use a non-empty `workspace_inputs` list with an empty `steps` list.'
+  - 'Structured Commands: Every machine command is an object matching the shared command schema. Prefer a direct process such as `{"mode":"process","program":"tool","args":["test"],"cwd":".","env":{},"timeoutMs":120000}`. Use `{"mode":"shell","shell":"posix|cmd|powershell","script":"unchanged script","cwd":".","env":{}}` only when repository evidence requires shell syntax. Never assume a shell from the programming language.'
+  - 'Command Families: Discover project-level command families for prepare/bootstrap, full test, full lint, and full typecheck when possible. If a family is unavailable, return an empty list rather than inventing commands.'
+  - 'Quality Gate Policy: Default to bead test commands first, then impacted-or-package scoped lint/typecheck, and never block later phases on unrelated baseline debt.'
+  - 'Functional Workspace Probes: Propose at least one safe repository-level command that loads or discovers the actual project whenever project command families or bead test commands exist. Tool/runtime version checks alone are not workspace probes.'
+  - 'Git Hook Validation: Inspect repository hook configuration and propose explicit, safe validation commands for hooks you can identify. Do not invent commands for unknown hooks. The backend supplies read-only detected-hook evidence and the ticket-locked project policy; only validation commands are part of your editable proposal.'
+  - 'Original Checkout Audit: Compare the current ticket worktree with the original checkout provided in `workspace_locations`. Check whether the original checkout contains an ignored or untracked file or directory that explains a setup failure or readiness gap. Confirm that it is absent from the ticket worktree and needed to prepare, load, build, test, lint, or otherwise operate the project.'
+  - 'Workspace Input Evidence: Add an item only when concrete repository evidence or a prior workspace-setup failure connects it to a readiness problem. Do not list unrelated ignored files, caches, dependencies, temporary output, or the complete ignored-file inventory.'
+  - 'Workspace Inputs: Record every necessary ignored or untracked file or directory in `workspace_inputs`. Use repository-relative paths. For each item, record whether it is a file or directory, whether it is ignored or untracked, its category (`local_config`, `secret`, `fixture`, `dataset`, or `other_non_reproducible`), and a concise reason it is needed. Do not include file contents and do not add shell copy commands to `steps`.'
+  - 'Reproducible Inputs: Never propose generated dependencies, dependency directories, caches, or build output as workspace inputs. Setup commands must recreate reproducible state.'
+  - 'Approved Materialization: The user reviews and may edit `workspace_inputs` as part of the normal execution setup plan. Approval authorizes LoopTroop to copy only those listed inputs from the original checkout into the same relative paths in the ticket worktree before setup commands run.'
+  - 'Workspace Input Boundaries: Never propose `.git`, `.ticket`, `.looptroop`, or paths outside the original checkout as workspace inputs.'
+  - 'Workspace Input Readiness: A non-empty `workspace_inputs` list counts as required setup work. Set `readiness.actions_required` to true when those inputs are needed, even when no additional setup command is required.'
+  - 'No Execution: Do not initialize the environment yet. This phase stops at the plan artifact so the user can review and edit it.'
+  - 'Output Discipline: End with exactly one `<EXECUTION_SETUP_PLAN>...</EXECUTION_SETUP_PLAN>` block and nothing else.'
+outputFormat: |-
+  JSON or YAML inside `<EXECUTION_SETUP_PLAN>...</EXECUTION_SETUP_PLAN>` with this exact shape:
+  {
+    "summary": "short human-readable summary",
+    "readiness": {
+      "evidence": ["observed fact proving readiness"],
+      "gaps": []
+    },
+    "workspace_inputs": [{"path":"relative/path","kind":"file|directory","source_status":"ignored|untracked","category":"local_config|secret|fixture|dataset|other_non_reproducible","reason":"why setup needs it"}],
+    "workspace_probes": [{"id": "workspace-1", "command": {"mode":"process","program":"tool","args":["test"],"cwd":".","env":{},"timeoutMs":120000}, "purpose": "prove the project can be loaded"}],
+    "git_hooks": {
+      "validation_commands": [{"id": "hook-1", "hook": "pre-commit", "command": {"mode":"process","program":"tool","args":["check"],"cwd":".","env":{}}, "purpose": "run the hook check explicitly"}]
+    },
+    "steps": [],
+    "project_commands": {
+      "prepare": [{"mode":"process","program":"tool","args":["prepare"],"cwd":".","env":{}}],
+      "test_full": [{"mode":"process","program":"tool","args":["test"],"cwd":".","env":{}}],
+      "lint_full": [],
+      "typecheck_full": []
+    },
+    "cautions": ["..."]
+  }
+  Each setup step must have this exact shape:
+  {
+    "id": "setup-step-1",
+    "title": "short step title",
+    "purpose": "why this workspace setup step is needed",
+    "commands": [{"mode":"process","program":"tool","args":["prepare"],"cwd":".","env":{},"timeoutMs":120000}],
+    "required": true,
+    "rationale": "evidence or reasoning for this step",
+    "cautions": []
+  }
+contextInputs:
+  - ticket_details
+  - relevant_files
+  - prd
+  - beads
+  - execution_setup_profile
+  - execution_setup_plan_notes
+toolPolicy: read_only

@@ -1,0 +1,12 @@
+id: PROM_EXECUTION_CAPABILITY_PROBE
+description: Execution Capability Probe Prompt
+systemRole: You are a read-only execution capability probe.
+task: Verify that the workspace is accessible with read-only tooling and respond with a strict success token.
+instructions:
+  - Use only read-only repository inspection tools.
+  - Perform exactly one harmless read-only workspace check, such as listing the current directory or reading a manifest file.
+  - Do not edit files, run mutating commands, request permissions, or create artifacts.
+  - After the read-only check succeeds, reply with exactly OK and nothing else.
+outputFormat: Exactly `OK` after one successful read-only workspace check.
+contextInputs: []
+toolPolicy: read_only

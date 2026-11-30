@@ -202,3 +202,18 @@ harness. No mutation-gate leftovers. Approved copy: `notes/n64p2-beads-approved.
 Edit: **added `final-review`** (depends on all 19): the coding agent calls the hy4 `reviewer` subagent once on
 `git diff main...HEAD`, fixes high/medium findings itself, reruns `make test` + `make cross` (max 2 rounds), records
 the verdict. So the fixes land before LoopTroop's final test and PR.
+
+## Lighter process (your call, Nov 30 ~13:00)
+
+You want Flash-Next alone for planning and coding, hy4 only for the final review: faster, still spec-driven with permanent artifacts. Done: N64P project council = `[strata-flashnext]`, quorum 1 (N64P-2 keeps its locked 3-member council; applies from N64P-3). Proposed template changes are listed in the chat reply and below once made.
+Then (13:00–13:15 EST), all of the lean changes, with you OK'ing a restart to prove they load:
+- 10 LoopTroop prompts changed through its prompts API (validated, live): interview ≤3 blocking questions; PRD
+  ~20K-char budget, no unrequested extras, `Decision:` items for anything the answers leave open, read `docs/specs/`
+  first; every task list gets `record-spec` (PRD + interview copied into `docs/specs/` in the repo, so later agents
+  have the history) and `final-review` (hy4) automatically. Script, stock originals and results in
+  `configs/looptroop-templates/` (see its README).
+- Project: interview questions 3 (council Flash-Next only, quorum 1, from earlier). Profile: PRD and task-list coverage
+  passes 5 → 2 (the minimum; LoopTroop does not accept them per project).
+- Factory `AGENTS.md`: agents read `docs/specs/` before planning or coding and stay consistent with earlier decisions.
+- Restarted LoopTroop at 13:10: all 10 prompts loaded from disk, no warnings; N64P-2 resumed its setup-plan step
+  without an error. First ticket on the lean process: N64P-3.
