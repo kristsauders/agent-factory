@@ -1,0 +1,78 @@
+# N64 planetarium backlog (drafted 2026-12-01)
+
+## N64P-4: Emulator smoke test (ares screenshot) and hardware fixes
+
+Read docs/PLAN.md, AGENTS.md and docs/specs/ first. Builds on N64P-3 (the first ROM).
+
+Goal: an automated emulator smoke test, so every later ticket can prove the ROM boots and draws, plus any fixes from the first run on real hardware.
+
+Prerequisite (done by the operator before this ticket starts): the agent container has the ares emulator, Xvfb and ImageMagick installed. Check with `command -v ares Xvfb import`; if any is missing, stop and say so rather than working around it.
+
+1. `make smoke`: builds the ROM, starts ares on it under Xvfb with no audio, waits a fixed number of seconds, captures the screen with ImageMagick, and saves the screenshot to build/smoke.png (not committed).
+2. A small checker (Python, tested on fixture images) that fails unless the screenshot is mostly black sky with at least a minimum number of lit star pixels, and passes on a known-good fixture. Thresholds are named constants, explained in the code.
+3. `make smoke` is separate from `make test` (it needs the emulator and takes longer) and is documented in README.md.
+4. Hardware feedback: if docs/HARDWARE.md exists, fix every problem it lists from running the N64P-3 ROM on an EverDrive 64, and add a regression check where one is possible.
+
+Done when: `make test`, `make rom` and `make smoke` pass from a clean checkout.
+
+
+## N64P-5: Coloured stars and constellation lines (build order step 4, part 1)
+
+Read docs/PLAN.md, AGENTS.md and docs/specs/ first. Builds on N64P-3 (star field ROM) and N64P-4 (`make smoke`).
+
+Goal: build order step 4, part 1: coloured stars and constellation stick figures.
+
+Prerequisite (done by the operator): a permissively licensed constellation line file is committed under data/ with its source and licence in data/README.md. Use only that file; do not download anything.
+
+1. Star colour: tint each star from its packed B-V colour index with a simple documented B-V to RGB mapping (unit-tested on the host); stars with no B-V (NaN) are drawn white.
+2. Constellation lines: a tested Python packer turns the line file into a compact binary in the ROM filesystem (documented format, round-trip test), referencing stars by catalog position. The ROM projects both ends of each segment with the existing projection and draws thin lines with rdpq (look up the triangle or rectangle API in /opt/libdragon-src/include; do not invent APIs). Segments with an end below the horizon or behind the view are clipped or skipped, never drawn as garbage.
+3. A button (C-down) toggles the lines on and off.
+4. Host tests cover the colour mapping and segment clipping; `make smoke` still passes.
+
+Keep the frame rate at 60 fps for the full catalog plus all lines; report the measured frame time in README.md.
+
+Done when: `make test`, `make rom` and `make smoke` pass from a clean checkout.
+
+
+## N64P-6: Sun, Moon, planets and labels (build order step 4, part 2)
+
+Read docs/PLAN.md, AGENTS.md and docs/specs/ first. Builds on N64P-5.
+
+Goal: build order step 4, part 2: the Sun, Moon and planets on the sky, and labels.
+
+1. Draw the Sun, Moon, Mercury, Venus, Mars, Jupiter and Saturn at their positions from the N64P-2 C core (sky_sun_apparent_position, sky_moon_altaz, sky_planet_altaz or whatever the header actually provides), each with a distinct marker size and colour. Compute them once at start, like the stars.
+2. Labels with libdragon's built-in debug font: planet names next to each planet, about 25 bright stars by proper name, and constellation names near the middle of each figure. The star-name table (HR number to name) is a small committed source file with a test that every HR exists in the catalog and is brighter than magnitude 2.5.
+3. Labels never overlap the frame-time readout, and are skipped when their anchor is off-screen. A button (C-up) cycles labels: all, planets only, none.
+4. Host tests for label placement and culling; `make smoke` still passes.
+
+Done when: `make test`, `make rom` and `make smoke` pass from a clean checkout.
+
+
+## N64P-7: Real time and a 'what's up tonight' mode (build order step 4, part 3)
+
+Read docs/PLAN.md, AGENTS.md and docs/specs/ first. Builds on N64P-6.
+
+Goal: build order step 4, part 3: real "now" and a "what's up tonight over FN31" mode.
+
+1. Start time: read the cartridge real-time clock with libdragon's rtc.h if one is present (the EverDrive 64 X7 provides one); otherwise fall back to the fixed instant 2026-11-29T03:00:00Z. Show which source is in use. Treat the RTC as local time with a documented, configurable UTC offset (default US Eastern, with US daylight-saving rules for 2026-2030 only).
+2. A simple set-time screen (Start button): change date, hour and minute with the D-pad; the sky is recomputed when you leave it.
+3. "Tonight" list (Z button): the Moon, visible planets and the 10 brightest stars above 10 degrees altitude, with direction (N, NE, ...) and altitude, sorted by altitude. Selecting one with A turns the view to it.
+4. The sky is recomputed only when the time changes, not every frame. Host tests for the time conversion, DST rules and list ordering; `make smoke` still passes.
+
+Done when: `make test`, `make rom` and `make smoke` pass from a clean checkout.
+
+
+## N64P-8: Time flow, twilight and moon phases (build order step 5, part 1)
+
+Read docs/PLAN.md, AGENTS.md and docs/specs/ first. Builds on N64P-7.
+
+Goal: build order step 5, part 1: time flow and daylight.
+
+1. Shoulder buttons: R speeds time forward through 1x, 60x, 600x, 3600x; L does the same backwards; both together return to real time. Show the current time and speed on screen.
+2. Recomputing the whole sky must hold 60 fps while time runs: precompute what does not change (star unit vectors), rotate by sidereal time per frame, and recompute Sun, Moon and planets at most a few times per second. Measure and report the frame time in README.md.
+3. Twilight: the background colour follows the sun's altitude through day, civil, nautical and astronomical twilight and night (using the N64P-2 twilight classes); stars fade out as the sky brightens, faint ones first.
+4. Moon phase: draw the Moon with its illuminated fraction and the correct bright limb.
+5. Host tests for the speed steps, fading and phase drawing maths; `make smoke` still passes.
+
+Done when: `make test`, `make rom` and `make smoke` pass from a clean checkout.
+

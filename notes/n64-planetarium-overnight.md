@@ -275,3 +275,18 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - LoopTroop requires >= 2 distinct council members. Added `local/strata-flashnext-b` to opencode.json: an alias with
   `"id": "strata-flashnext"` (same llama-swap model, no weight swap). Project council = flashnext + flashnext-b, quorum 1.
   Restarted factory-agents to load it. N64P-3 started 10:20.
+- 10:19 N64P-3 scan phase: Flash-Next asked how to proceed without write tools (it thought it should implement). Answered: scan is read-only by design, return the artifact; coding comes later.
+- 10:30 N64P-3 interview (3 batches) answered: pack B-V but don't tint yet; fixed instant = reference_instant
+  2026-11-29T03:00Z; FOV 90°×67.5° gnomonic, start az 180 alt 30, no zoom; clamp look alt 0..90, azimuth wraps; compute sky
+  once, re-project per frame, target 60 fps; mag → 1–3 px monotonic, tested; frame time top-left.
+- 10:47 N64P-3 PRD (23K chars, 5 epics, 8 stories — lean templates worked; drafted in 14 min). Fixed before approval:
+  removed nonexistent rdpq_point and sky_atan2f; drawing/text now follow examples/savedoodle (rdpq_attach_clear,
+  rdpq_set_mode_fill + rdpq_set_fill_color + rdpq_fill_rectangle, built-in debug font via rdpq_font_load_builtin +
+  rdpq_text_register_font, rdpq_detach_show). Approved; copy in notes/n64p3-prd-approved.yaml.
+- 11:09 N64P-3 BLOCKED at EXPANDING_BEADS: 'Expanded bead count 2 does not match refined blueprint count 15' — Flash-Next ended its reply (finish=stop, not truncated) after 2 beads. Retried with a note to output all 15 compactly.
+- 11:15 N64P-3 beads (15, incl. record-spec and final-review) approved after fixes: rom-target (`make rom`) was ordered
+  before rom-main-c, so its test could never pass → rom-main-c now builds via packer + `make -C rom` and rom-target
+  depends on it; rom-makefile test changed to `make -n -C rom clean` (no main.c yet); packer CLI pinned to write
+  DIR/stars.bin. Copy in notes/n64p3-beads-approved.json.
+- 11:17 N64P-3 setup plan: ready, no actions, 4 probes (conftest smoke, vectors --check, make test-c, make cross). Approved unchanged.
+- 11:40 Drafted backlog N64P-4..8 in LoopTroop (DRAFT) and notes/n64p-backlog.md: emulator smoke test + hardware fixes; colours + constellation lines; Sun/Moon/planets + labels; RTC/now + tonight mode; time flow + twilight + moon phase. Operator prerequisites: ares/Xvfb/ImageMagick in the image (N64P-4), a permissively licensed constellation line file in data/ (N64P-5).
