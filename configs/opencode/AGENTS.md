@@ -47,8 +47,9 @@ tell which model you are, assume the smallest reply limit, 8,192 tokens.
 | `local/ornith122` | 64K tokens | 16,384 tokens |
 | `local/inkling` | 32K tokens | 8,192 tokens |
 | `local/strata-inkling` | 64K tokens | 16,384 tokens |
-| `local/strata-flashnext` | 128K tokens | 16,384 tokens |
+| `local/strata-flashnext` | 128K tokens | 32,000 tokens |
 | `local/strata-hy4` | 128K tokens | 32,000 tokens |
+| `local/strata-flashnext-b` | 128K tokens | 32,000 tokens |
 <!-- limits:end -->
 
 ## When to escalate

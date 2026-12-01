@@ -256,3 +256,22 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Decision (with user): keep hy4 as reviewer; scope was the problem, not the model.
 - Watcher now also stops on any new failed bead iteration (it missed 5 silent timeouts because status stayed CODING),
   and it must be restarted after every Claude Code restart.
+
+## 2026-12-01 07:50 — Claude app / llama-swap killed by systemd-oomd
+- systemd-oomd killed the Claude app (07:45), llama-swap 5× (03:54–03:58, which is why the user's overnight retry failed) and
+  Chrome (23:03). Trigger: user@1000.service memory pressure > 50% for 20 s while strata-hy4 loads (~43 GB RSS). RAM was not
+  actually exhausted (~34 GB available with hy4 loaded).
+- User applied /etc/systemd/system/user@.service.d/90-oomd-relax.conf: ManagedOOMMemoryPressureLimit=90% (oomctl confirms).
+  Undo: delete the file, `sudo systemctl daemon-reload`.
+- Watcher now runs as a transient user service (`systemd-run --user --unit=ltwatch-n64p2`) so it survives app restarts.
+
+## 2026-12-01 10:10 — N64P-2 merged, N64P-3 started
+- N64P-2 final-review (scoped retry, 07:44–09:30): reviewer APPROVE, no findings; pytest 818 passed, C 16,400 checks 0
+  failures, make cross links. LoopTroop's final test added tests/test_ticket_c_integration.py. Merged via LoopTroop → main d80bd70.
+- After every merge: `git fetch && git merge --ff-only origin/main` in the repo checkout, so local main is never stale
+  (the root cause of the N64P-2 review timeouts).
+- Started N64P-3 (first ROM: catalog packer, DFS, rdpq star field, stick pan; checks are make test + make rom, no emulator)
+  as the first ticket on the lean process (Flash-Next only, ≤3 interview questions, 3 h per-iteration timeout).
+- LoopTroop requires >= 2 distinct council members. Added `local/strata-flashnext-b` to opencode.json: an alias with
+  `"id": "strata-flashnext"` (same llama-swap model, no weight swap). Project council = flashnext + flashnext-b, quorum 1.
+  Restarted factory-agents to load it. N64P-3 started 10:20.

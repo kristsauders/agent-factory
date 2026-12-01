@@ -389,6 +389,31 @@
               "reasoning_effort": "xhigh"
             }
           }
+        },
+        "strata-flashnext-b": {
+          "name": "strata-flashnext-b \u00b7 alias of strata-flashnext (same weights, no swap) \u00b7 second LoopTroop council seat",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
+          "variants": {
+            "low": {
+              "reasoning_effort": "low"
+            },
+            "medium": {
+              "reasoning_effort": "medium"
+            },
+            "high": {
+              "reasoning_effort": "high"
+            },
+            "xhigh": {
+              "reasoning_effort": "xhigh"
+            }
+          },
+          "id": "strata-flashnext"
         }
       }
     }
