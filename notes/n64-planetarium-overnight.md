@@ -217,3 +217,42 @@ Then (13:00–13:15 EST), all of the lean changes, with you OK'ing a restart to 
 - Factory `AGENTS.md`: agents read `docs/specs/` before planning or coding and stay consistent with earlier decisions.
 - Restarted LoopTroop at 13:10: all 10 prompts loaded from disk, no warnings; N64P-2 resumed its setup-plan step
   without an error. First ticket on the lean process: N64P-3.
+- 12:38 EST: after the restart Flash-Next asked whether to run setup and start bead 1 from the setup-plan step; answered: produce the setup plan only.
+
+### N64P-2 execution setup plan (approved by Claude, 12:55 EST, one step fixed)
+
+Three read-only probes (vectors-check, the timeutils tests, a `make -n test` dry run) and three steps: check the
+launchers (gcc is at /usr/bin/gcc), a host libm smoke test, and a MIPS stub compile + link with no undefined symbols.
+Claude ran step 3 in the container first: it would have failed and blocked setup like N64P-1's probe did.
+Three real findings, all now in the plan (and in its summary, for the `make cross` task):
+1. Without libdragon's startup code, `nm -u` reports `_start` → link with `-Wl,-e,main`.
+2. newlib's `sqrtf`/`asinf` need `__errno` (libdragon supplies it in a ROM); `-lc` instead pulls `write`/`sbrk`
+   → the stub defines a one-line `__errno` and links only `-lm`.
+3. With constant inputs GCC folds `sinf(0.5f)` etc. at compile time and nothing from libm is linked, so the check
+   proved nothing → volatile inputs, and the step now asserts all 5 functions are in the ELF.
+Ran the corrected step in the container: clean, 5/5 functions linked.
+
+## 2026-11-30 20:15 — N64P-2 final-review kept timing out
+- The `final-review` bead hit LoopTroop's per-iteration timeout (1 h) twice (18:01–19:01, 19:02–20:02). The hy4 reviewer
+  explores the whole ticket and was still running at the cutoff; each retry restarts from the clean bead snapshot, so the
+  review never finished.
+- Profile `perIterationTimeout` is capped at 3600000 by validation, but the project-level override is not:
+  `PATCH /api/projects/2 {"perIterationTimeout":10800000}` (3 h). LoopTroop reads project ?? profile in `buildRuntime`.
+- Attempt 3 (started 20:02) probably still has the 1 h timer; attempt 4 should get 3 h. maxIterations = 5.
+- Lesson for the lean process: the whole-ticket hy4 review needs >1 h on a 20-bead ticket; keep the 3 h project override
+  (or smaller tickets).
+
+## 2026-12-01 07:45 — N64P-2 final-review: root cause and fix
+- All 5 attempts timed out at 1 h (the 3 h project override did not apply to the running ticket; it should for N64P-3).
+  Overnight the user also retried once with a "be quick and concise" note; that attempt timed out too.
+- Root cause: local `main` in the repo checkout was 2 commits behind origin (N64P-1 was merged on GitHub, never pulled),
+  so `git diff main...HEAD` covered N64P-1 + N64P-2 = 60,900 lines (30K of them generated vectors). hy4 filled
+  100–110K of its 128K context reading files every attempt and never reached a verdict. N64P-2's own diff is ~12.4K
+  hand-written lines (4.9K in src/sky + tests/c) plus ~20K generated.
+- Fixes: fast-forwarded local main to origin/main (beff6e8); retried the ticket with a note scoping the review to
+  `git diff main...HEAD -- . ':(exclude)tests/vectors/*'`, diff hunks only.
+- Template change (apply_lean.py, PROM20/22): final-review now diffs against `git merge-base origin/main HEAD`, excludes
+  generated/vendored files, splits by area if > ~4,000 lines, and asks for functional defects only.
+- Decision (with user): keep hy4 as reviewer; scope was the problem, not the model.
+- Watcher now also stops on any new failed bead iteration (it missed 5 silent timeouts because status stayed CODING),
+  and it must be restarted after every Claude Code restart.

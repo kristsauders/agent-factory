@@ -26,7 +26,12 @@ FIXED_BEADS = TAG + ("Mandatory Beads (operator policy, always include, in addit
     "summary) to docs/specs/README.md (create it with a one-line header if missing); test: the files exist and the PRD copy is "
     "byte-identical to .ticket/prd.yaml. "
     "(2) `final-review`, the last bead, blocked by every other bead: a review is explicitly requested, so call the `reviewer` subagent "
-    "once on `git diff main...HEAD` with the ticket goal and the project's test/lint/build commands; fix every high and medium finding, "
+    "once with the ticket goal and the project's test/lint/build commands. Scope the review to this ticket's own hand-written changes: "
+    "first run `git fetch -q origin && git merge-base origin/main HEAD` and review only `git diff <that merge-base>..HEAD`, excluding "
+    "generated or vendored files (test vectors, generated headers, lockfiles, data dumps) with `-- . ':(exclude)<path>'`; check the size "
+    "with `--shortstat`, and if it is still over ~4,000 lines, split it by area (e.g. src/, tests/, build files) into separate reviewer "
+    "calls. Tell the reviewer to read diff hunks plus minimal context, not whole files, to look for real functional defects rather than "
+    "style, and to keep its verdict within its reply limit. Fix every high and medium finding, "
     "rerun those commands, ask again (at most 2 rounds), fix trivial low findings, and record the verdict and what was fixed or left open; "
     "tests: the project's full test command (plus its build/cross target if the ticket has one). "
     "Keep both beads through refinement, coverage revision and expansion; they need no PRD story mapping.")
