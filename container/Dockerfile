@@ -44,12 +44,12 @@ RUN git clone --filter=blob:none https://github.com/DragonMinded/libdragon.git /
     && cd /opt/libdragon-src && git checkout -q $LIBDRAGON_SHA \
     && make -j"$(nproc)" install && make -j"$(nproc)" tools-install
 RUN pip3 install --no-cache-dir --break-system-packages skyfield==1.49 numpy pytest-xdist ruff==0.14.5
-# ares runtime plus a headless display and screenshot tools for `make smoke`: run ares under Xvfb (Mesa llvmpipe for GL),
+# ares runtime (its N64 RDP is paraLLEl-RDP: needs Vulkan, here Mesa lavapipe) plus a headless display and screenshot tools for `make smoke`: run ares under Xvfb (Mesa llvmpipe for GL),
 # grab the window with ImageMagick `import`, compare with `compare`/`convert`.
 COPY --from=ares /opt/ares /opt/ares
 RUN apt-get update && apt-get install -y --no-install-recommends \
       libsdl2-2.0-0 libgtk-3-0 libao4 libopenal1 libgl1 libopengl0 libglx0 libegl1 libgl1-mesa-dri libudev1 libxrandr2 libpulse0 libasound2 \
-      xvfb xauth x11-utils xdotool imagemagick \
+      xvfb xauth x11-utils xdotool imagemagick libvulkan1 mesa-vulkan-drivers vulkan-tools \
     && rm -rf /var/lib/apt/lists/*
 RUN ln -sfn /opt/ares/bin/ares /usr/local/bin/ares
 ENV PATH=/opt/ares/bin:$PATH
