@@ -324,3 +324,8 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - NEW real issue: frame time 167 ms (~6 fps) vs 60 fps target. Told the agent not to fix it in N64P-4, just report it. Needs its own ticket (perf) before/with N64P-5.
 - Answered agent: no speculative display changes; make smoke must detect the Vulkan failure and exit 2.
 - 01:07 Agent asked whether rom-source-regression should also round star origins in draw_stars; answered test-only (stars render fine; leave main.c). Drafted N64P-9 (60 fps) as DRAFT, to run before N64P-5.
+
+## 2026-12-02 03:45 — N64P-4 merged (PR 4, 9ba7019); N64P-9 started
+- Final review (serial template worked): REQUEST_CHANGES 3 findings (smoke probed `compare` not `convert`; 90 s timeout only checked at 2 points; trap) -> fixed in 40aec78 -> follow-up review APPROVE. make smoke passes: 977 lit pixels, non-black 2.3%.
+- README attributes 115-184 ms frame time to lavapipe shader compiles. Unproven (emulated time should not advance while host stalls). N64P-9 description amended: measure in emulated CPU ticks + RDP time first; if the ROM fits 16.7 ms, change no rendering code.
+- ROM for hardware test: ~/factory/out/n64-planetarium-N64P-4.z64 (same picture as N64P-3 plus emulator debug log).
