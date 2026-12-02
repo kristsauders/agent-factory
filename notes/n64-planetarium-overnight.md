@@ -359,3 +359,4 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - ~11:15 Game mode ON at user request, to stop N64P-9's attempt-4 review. GPUs free. On `game-mode off`: wait for BLOCKED_ERROR (check the live status field, not visitedStatuses), then /retry with scratchpad retry9b.json (skip review: cherry-pick 308dfb8, run the gates, record a Decision, finish), then merge and build the ROM.
 - 13:53 Copied the N64P-9 preview ROM to the user's EverDrive SD card: Homebrew/N64 Planetarium (N64P-9 preview).z64 (byte-identical, synced).
 - 14:12 User tested the preview ROM on real hardware: works. Feedback → N64P-5 narrowed; N64P-10/11/12 drafted (see n64p-backlog.md).
+- 14:18 N64P-11: frame-time readout becomes a larger-font info panel, hidden by default, toggled by a D-pad button, inside the title-safe area (user saw it as a tiny blurry patch in the overscan).
