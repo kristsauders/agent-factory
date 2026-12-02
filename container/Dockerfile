@@ -51,6 +51,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libsdl2-2.0-0 libgtk-3-0 libao4 libopenal1 libgl1 libopengl0 libglx0 libegl1 libgl1-mesa-dri libudev1 libxrandr2 libpulse0 libasound2 \
       xvfb xauth x11-utils xdotool imagemagick \
     && rm -rf /var/lib/apt/lists/*
+RUN ln -sfn /opt/ares/bin/ares /usr/local/bin/ares
 ENV PATH=/opt/ares/bin:$PATH
 COPY entrypoint.sh /usr/local/bin/factory-entrypoint
 COPY node-no-fetch-timeout.cjs /opt/factory/node-no-fetch-timeout.cjs
