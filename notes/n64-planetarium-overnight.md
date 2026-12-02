@@ -329,3 +329,8 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Final review (serial template worked): REQUEST_CHANGES 3 findings (smoke probed `compare` not `convert`; 90 s timeout only checked at 2 points; trap) -> fixed in 40aec78 -> follow-up review APPROVE. make smoke passes: 977 lit pixels, non-black 2.3%.
 - README attributes 115-184 ms frame time to lavapipe shader compiles. Unproven (emulated time should not advance while host stalls). N64P-9 description amended: measure in emulated CPU ticks + RDP time first; if the ROM fits 16.7 ms, change no rendering code.
 - ROM for hardware test: ~/factory/out/n64-planetarium-N64P-4.z64 (same picture as N64P-3 plus emulator debug log).
+
+## 2026-12-02 03:50-04:30 — N64P-9 (60 fps) interview, PRD, beads
+- Interview: acceptance = emulated tick total (CPU stages + RDP draw), not ares wall clock; no dropped stars; <=8 grey levels only if measured necessary; 30 fps fallback; hardware is an operator follow-up (no HARDWARE.md here); timing output permanent, once a second; simulated pan via compile-time flag.
+- PRD fixes: EPIC-2 (projection rewrite) made conditional on before-measurement > 16.7 ms like EPIC-3; rspq_wait only on the once-a-second measurement frame.
+- Beads (13): conditional optimisation beads say "take only when measured". Fix: write-after-measurements now also waits for add-idle-view-cache and compare-projection-paths-test.
