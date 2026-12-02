@@ -334,3 +334,8 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Interview: acceptance = emulated tick total (CPU stages + RDP draw), not ares wall clock; no dropped stars; <=8 grey levels only if measured necessary; 30 fps fallback; hardware is an operator follow-up (no HARDWARE.md here); timing output permanent, once a second; simulated pan via compile-time flag.
 - PRD fixes: EPIC-2 (projection rewrite) made conditional on before-measurement > 16.7 ms like EPIC-3; rspq_wait only on the once-a-second measurement frame.
 - Beads (13): conditional optimisation beads say "take only when measured". Fix: write-after-measurements now also waits for add-idle-view-cache and compare-projection-paths-test.
+
+## 2026-12-02 07:18 — N64P-9 question during update-pipeline-and-smoke-calibration
+- Agent asked whether to add the PRD's <=8 grey-level assertions, given EPIC-3 (grey quantise/batching) was skipped by a recorded Decision (6b667d6).
+- After the idle-view cache: rest frame 269k-290k ticks (~5-6 ms), pan frames 1.07-1.10M ticks (22-23 ms, over the 781,250-tick budget); projection rebuild 784k-820k ticks, cache hit <=790.
+- Answered: the recorded Decision wins; keep the existing gates unchanged; note the lapsed criteria in measurements.md; the README must say plainly that 60 fps holds at rest but not yet while panning.
