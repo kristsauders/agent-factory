@@ -339,3 +339,4 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Agent asked whether to add the PRD's <=8 grey-level assertions, given EPIC-3 (grey quantise/batching) was skipped by a recorded Decision (6b667d6).
 - After the idle-view cache: rest frame 269k-290k ticks (~5-6 ms), pan frames 1.07-1.10M ticks (22-23 ms, over the 781,250-tick budget); projection rebuild 784k-820k ticks, cache hit <=790.
 - Answered: the recorded Decision wins; keep the existing gates unchanged; note the lapsed criteria in measurements.md; the README must say plainly that 60 fps holds at rest but not yet while panning.
+- User instruction (2026-12-02): after N64P-9 merges, rebuild the ROM for them and do NOT start N64P-5 until they have tested it on hardware.
