@@ -299,3 +299,8 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Findings: HIGH sky vertically mirrored (starfield.c out->y adds up component; tests encoded the bug) — verified by me; MEDIUM start alt 45 vs PRD 30 — verified; LOW dfs_init unchecked; packer: vmag not validated before cut (MEDIUM), tautological NaN-bytes test (MEDIUM), missing vmag invalid cases (LOW).
 - Action: restarted factory-agents to stop iteration 2, retried with a note listing the 6 fixes and asking for one reviewer call on the fix diff only.
 - Lesson: hy4 reviews ~2-4K lines/hour of C. Template should tell the agent to apply findings as soon as each reviewer returns, not wait for all areas. Consider for next template update.
+
+## 2026-12-01 21:12 — N64P-3 merged
+- Retry with findings note worked: 6 fixes committed, one scoped reviewer call → APPROVE (each fix backed by a test that fails on the old code). Final test passed, PR kristsauders/n64-planetarium#3 merged by LoopTroop at 1feaf54. Local main fast-forwarded.
+- Fix-and-review took ~1 h vs 3 h+ for the full review.
+- ROM built from main: ~/factory/out/n64-planetarium-N64P-3.z64 (344,064 bytes) for the EverDrive test.
