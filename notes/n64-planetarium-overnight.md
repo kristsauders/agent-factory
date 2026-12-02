@@ -346,3 +346,9 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Candidates the user named: ornith35, bolt, inkling. From bench/SCORECARD.md (7.5K-token probe): ornith35 101 tok/s write / 2191 read, 128K ctx; bolt 84 / 1006 (986 read at 100K), 128K; strata-inkling 62 / 1117 but only 64K ctx (llama.cpp inkling build is 32K and slow); hy4 10.7 / 529.
 - Peak reviewer context so far ~95K tokens (N64P-9 rom/ area), so inkling needs smaller areas or a bigger --max-context.
 - User decision: do NOT start the backtest yet; wait for N64P-9 to merge and the user's hardware test, then plan all next steps together.
+
+## 2026-12-02 10:50 — N64P-9 final review hit the 3-hour limit again
+- Done in attempt 1: src/render/ APPROVE (37 min); rom/ REQUEST_CHANGES with 1 finding (unsequenced stick_delta_degrees args), fixed in 308dfb8 at 10:19; tests/c/ reviewer started 10:20 and had no verdict at the 10:50 timeout.
+- The automatic retry reset the worktree to d9ec751, dropping 308dfb8 (still in the reflog), and started the review from scratch.
+- Stopped it (restarted factory-agents) and retried with a note: cherry-pick 308dfb8; review only tests/c/ plus a short follow-up on the fixes; skip reviewer calls for the Python tests and docs (~2.1K lines) because the time budget doesn't cover them.
+- Lesson: on a timeout, LoopTroop's reset throws away committed review fixes. Consider having the final-review bead record each area's verdict in a file, or raising the timeout for review beads.
