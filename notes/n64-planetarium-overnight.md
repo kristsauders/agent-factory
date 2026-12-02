@@ -290,3 +290,12 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   DIR/stars.bin. Copy in notes/n64p3-beads-approved.json.
 - 11:17 N64P-3 setup plan: ready, no actions, 4 probes (conftest smoke, vectors --check, make test-c, make cross). Approved unchanged.
 - 11:40 Drafted backlog N64P-4..8 in LoopTroop (DRAFT) and notes/n64p-backlog.md: emulator smoke test + hardware fixes; colours + constellation lines; Sun/Moon/planets + labels; RTC/now + tonight mode; time flow + twilight + moon phase. Operator prerequisites: ares/Xvfb/ImageMagick in the image (N64P-4), a permissively licensed constellation line file in data/ (N64P-5).
+- 13:11 Game mode ON at user request (N64P-3 11/15 beads done, rom-target in progress).
+- 15:32 Game mode OFF; N64P-3 was BLOCKED_ERROR (OpenCode no response, from the pause) → retried.
+- 15:33 oomd killed the watcher during Flash-Next's reload after game mode (pressure 92% > 90% while strata read ~42 GB; settled by 15:35). Watcher now runs with Restart=on-failure.
+
+## 2026-12-01 19:10 — N64P-3 final-review timed out (3 h); findings carried into retry
+- Scoped review split into 3 hy4 reviewer calls; each took 1-2 h (console+rom 16:11-18:11, packer 16:12-17:10, harness+gates 18:08-19:08 after a malformed first call). Iteration hit the 3 h limit before any fix; iteration 2 restarted with no memory of findings.
+- Findings: HIGH sky vertically mirrored (starfield.c out->y adds up component; tests encoded the bug) — verified by me; MEDIUM start alt 45 vs PRD 30 — verified; LOW dfs_init unchecked; packer: vmag not validated before cut (MEDIUM), tautological NaN-bytes test (MEDIUM), missing vmag invalid cases (LOW).
+- Action: restarted factory-agents to stop iteration 2, retried with a note listing the 6 fixes and asking for one reviewer call on the fix diff only.
+- Lesson: hy4 reviews ~2-4K lines/hour of C. Template should tell the agent to apply findings as soon as each reviewer returns, not wait for all areas. Consider for next template update.
