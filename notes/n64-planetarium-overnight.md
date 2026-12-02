@@ -360,3 +360,15 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - 13:53 Copied the N64P-9 preview ROM to the user's EverDrive SD card: Homebrew/N64 Planetarium (N64P-9 preview).z64 (byte-identical, synced).
 - 14:12 User tested the preview ROM on real hardware: works. Feedback → N64P-5 narrowed; N64P-10/11/12 drafted (see n64p-backlog.md).
 - 14:18 N64P-11: frame-time readout becomes a larger-font info panel, hidden by default, toggled by a D-pad button, inside the title-safe area (user saw it as a tiny blurry patch in the overscan).
+
+- **N64P-9 merged (Dec 2, 16:39 EST) → main a8fe74c.** Attempt 5 finished the review within the 3 h limit:
+  `src/render/` APPROVE; `rom/` 1 high, fixed in a737df3; `tests/c/` 1 medium and 2 low (NaN coordinates passing the
+  pairing compares, forward cull only asserted in total), fixed in 123a11c; follow-up review APPROVE. The Python gates,
+  docs and Makefiles were not reviewed, as recorded in `docs/specs/N64P-9-measurements.md`.
+- **Merge blocker:** LoopTroop's final test step wrote `tests/c/n64p9_cost_main.c` and
+  `tests/test_n64p9_frame_cost.py` (16 passed, 7 skipped) but left them untracked, so the squashed PR commit didn't
+  include them. The merge check refused the dirty worktree. Claude moved the files to `repos/_n64p9-final-test/` and
+  merged, and N64P-5 step 6 now restores them. README on main already names `n64p9_cost_main.c`.
+- The rebuilt ROM `out/n64-planetarium-N64P-9.z64` is byte-identical to the preview already on the EverDrive.
+  `make smoke` PASS, 977 lit, 0.0233.
+- Next: ornith35 reviewer backtest (`notes/reviewer-backtest.md`), then N64P-5.
