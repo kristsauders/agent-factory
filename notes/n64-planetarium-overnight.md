@@ -357,3 +357,4 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Instead built a preview ROM from 308dfb8 in a temporary worktree (removed afterwards; nothing pushed or merged): out/n64-planetarium-N64P-9-preview.z64 (344,064 bytes). make smoke PASS (977 lit pixels, 0.0233). Sent to the user.
 - Attempt 4 is still running with the earlier note (cherry-pick 308dfb8, review tests/c/, short follow-up review).
 - ~11:15 Game mode ON at user request, to stop N64P-9's attempt-4 review. GPUs free. On `game-mode off`: wait for BLOCKED_ERROR (check the live status field, not visitedStatuses), then /retry with scratchpad retry9b.json (skip review: cherry-pick 308dfb8, run the gates, record a Decision, finish), then merge and build the ROM.
+- 13:53 Copied the N64P-9 preview ROM to the user's EverDrive SD card: Homebrew/N64 Planetarium (N64P-9 preview).z64 (byte-identical, synced).
