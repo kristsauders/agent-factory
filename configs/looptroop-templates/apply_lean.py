@@ -31,8 +31,11 @@ FIXED_BEADS = TAG + ("Mandatory Beads (operator policy, always include, in addit
     "generated or vendored files (test vectors, generated headers, lockfiles, data dumps) with `-- . ':(exclude)<path>'`; check the size "
     "with `--shortstat`, and if it is still over ~4,000 lines, split it by area (e.g. src/, tests/, build files) into separate reviewer "
     "calls. Tell the reviewer to read diff hunks plus minimal context, not whole files, to look for real functional defects rather than "
-    "style, and to keep its verdict within its reply limit. Fix every high and medium finding, "
-    "rerun those commands, ask again (at most 2 rounds), fix trivial low findings, and record the verdict and what was fixed or left open; "
+    "style, and to keep its verdict within its reply limit. Reviews are slow (a local reviewer reads roughly 2,000-4,000 diff lines "
+    "an hour), so make the reviewer calls one at a time, never in parallel, and act on each one as soon as it returns: commit fixes "
+    "for every high and medium finding (and trivial low ones) before starting the next area, so findings are never lost to the iteration "
+    "time limit. After all areas, rerun those commands and, if anything was fixed, make one short follow-up reviewer call scoped only to "
+    "the diff of your fix commits (at most 2 such rounds); record the verdict and what was fixed or left open; "
     "tests: the project's full test command (plus its build/cross target if the ticket has one). "
     "Keep both beads through refinement, coverage revision and expansion; they need no PRD story mapping.")
 COVER_BEADS = TAG + ("The `record-spec` and `final-review` beads are mandated by operator policy: never report them as gaps or "

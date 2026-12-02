@@ -304,3 +304,10 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Retry with findings note worked: 6 fixes committed, one scoped reviewer call → APPROVE (each fix backed by a test that fails on the old code). Final test passed, PR kristsauders/n64-planetarium#3 merged by LoopTroop at 1feaf54. Local main fast-forwarded.
 - Fix-and-review took ~1 h vs 3 h+ for the full review.
 - ROM built from main: ~/factory/out/n64-planetarium-N64P-3.z64 (344,064 bytes) for the EverDrive test.
+
+## 2026-12-01 22:10 — User OK'd template change, container tools, star lines; start N64P-4 without hardware test
+- Template: final-review now runs reviewer calls one at a time and commits fixes after each, then one short follow-up review of the fix diff only. Applied (PROM20/22).
+- Container image factory-agents:3: ares v148 built from source in a separate stage (cmake from pip, N64 core only, /opt/ares), plus Xvfb, ImageMagick, xdotool, x11-utils, Mesa GL runtime incl. libopengl0. run.sh uses :3.
+- Verified: a console hello-world ROM renders in ares under Xvfb; the N64P-3 ROM loads but is fully BLACK (no stars, no frame-time text). Recorded as a known bug in N64P-4's description; agents fix it.
+- Constellation data: d3-celestial @7e720a3 (BSD-3) staged at repos/_assets/d3-celestial/ (lines, names, LICENSE, SOURCE.md); N64P-5 description updated to copy it into data/constellations/ and treat endpoints as J2000 RA/Dec.
+- N64P-4 started 22:09 with no hardware report (item 4 skipped).

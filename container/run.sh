@@ -41,4 +41,4 @@ exec "$D" run --rm --name factory-agents --init \
   -p 127.0.0.1:3000:3000 \
   -p 0.0.0.0:4096:4096 \
   -w "$F/repos" \
-  factory-agents:2
+  factory-agents:3
