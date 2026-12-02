@@ -340,3 +340,9 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - After the idle-view cache: rest frame 269k-290k ticks (~5-6 ms), pan frames 1.07-1.10M ticks (22-23 ms, over the 781,250-tick budget); projection rebuild 784k-820k ticks, cache hit <=790.
 - Answered: the recorded Decision wins; keep the existing gates unchanged; note the lapsed criteria in measurements.md; the README must say plainly that 60 fps holds at rest but not yet while panning.
 - User instruction (2026-12-02): after N64P-9 merges, rebuild the ROM for them and do NOT start N64P-5 until they have tested it on hardware.
+
+## 2026-12-02 ~10:30 — reviewer-model question (no action yet)
+- hy4 review record so far: N64P-3 caught the vertically mirrored sky + wrong start altitude (the only user-visible bugs); N64P-1/4/9 findings were minor or hardening; N64P-2 spent ~6 h with 5 reviews that never returned a verdict.
+- Candidates the user named: ornith35, bolt, inkling. From bench/SCORECARD.md (7.5K-token probe): ornith35 101 tok/s write / 2191 read, 128K ctx; bolt 84 / 1006 (986 read at 100K), 128K; strata-inkling 62 / 1117 but only 64K ctx (llama.cpp inkling build is 32K and slow); hy4 10.7 / 529.
+- Peak reviewer context so far ~95K tokens (N64P-9 rom/ area), so inkling needs smaller areas or a bigger --max-context.
+- User decision: do NOT start the backtest yet; wait for N64P-9 to merge and the user's hardware test, then plan all next steps together.
