@@ -311,3 +311,7 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Verified: a console hello-world ROM renders in ares under Xvfb; the N64P-3 ROM loads but is fully BLACK (no stars, no frame-time text). Recorded as a known bug in N64P-4's description; agents fix it.
 - Constellation data: d3-celestial @7e720a3 (BSD-3) staged at repos/_assets/d3-celestial/ (lines, names, LICENSE, SOURCE.md); N64P-5 description updated to copy it into data/constellations/ and treat endpoints as J2000 RA/Dec.
 - N64P-4 started 22:09 with no hardware report (item 4 skipped).
+
+## 2026-12-01 22:40 — N64P-4 interview + PRD approved
+- Interview: statistical gate now, reference image later (PLAN.md updated); diagnose black screen first, display-setup change only if proven and recorded; make smoke a required gate for later ROM tickets; fixtures generated in build/ (no PIL in container); 20 s wait, 90 s cap, clear failure; MIN_LIT_PIXELS ~50% of host-calibrated count, text region excluded.
+- PRD fixes before approval: removed rdpq_point again (doesn't exist; 1x1 integer-aligned fill rects); ares window title is the ROM file basename ("rom"), not N64_ROM_TITLE; picture is scaled ~2.4x inside menu/status chrome, crop then point-resize to 320x240. Good PRD hypothesis kept: fractional 1 px fill rects may truncate to zero area.
