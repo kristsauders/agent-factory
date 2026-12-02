@@ -76,3 +76,6 @@ Goal: build order step 5, part 1: time flow and daylight.
 
 Done when: `make test`, `make rom` and `make smoke` pass from a clean checkout.
 
+
+## N64P-9 — 60 fps star field (added 2026-12-02, run before N64P-5)
+ares shows ~167 ms/frame (~6 fps) for the N64P-3 ROM. Measure per-stage timings with debugf, then cut the measured costs (precomputed unit vectors + per-frame view matrix instead of per-star trig; sort by grey level to avoid a fill-colour change per star; re-project only when the view moves). Picture unchanged; make smoke passes; target <= 16.7 ms or report the limit hit.

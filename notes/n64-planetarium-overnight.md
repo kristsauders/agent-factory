@@ -323,3 +323,4 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Result: the unchanged N64P-3 ROM renders correctly in ares: stars + frame-time text (notes/n64p3-rom-in-ares.png). So the ROM sent to the user was fine for hardware.
 - NEW real issue: frame time 167 ms (~6 fps) vs 60 fps target. Told the agent not to fix it in N64P-4, just report it. Needs its own ticket (perf) before/with N64P-5.
 - Answered agent: no speculative display changes; make smoke must detect the Vulkan failure and exit 2.
+- 01:07 Agent asked whether rom-source-regression should also round star origins in draw_stars; answered test-only (stars render fine; leave main.c). Drafted N64P-9 (60 fps) as DRAFT, to run before N64P-5.
