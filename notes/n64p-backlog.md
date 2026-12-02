@@ -79,3 +79,12 @@ Done when: `make test`, `make rom` and `make smoke` pass from a clean checkout.
 
 ## N64P-9 — 60 fps star field (added 2026-12-02, run before N64P-5)
 ares shows ~167 ms/frame (~6 fps) for the N64P-3 ROM. Measure per-stage timings with debugf, then cut the measured costs (precomputed unit vectors + per-frame view matrix instead of per-star trig; sort by grey level to avoid a fill-colour change per star; re-project only when the view moves). Picture unchanged; make smoke passes; target <= 16.7 ms or report the limit hit.
+
+## 2026-12-02 — after the user's first hardware test
+User report (N64P-9 preview on an EverDrive 64): it works. Bright stars look square, and star colour isn't noticeable (the ROM draws greys only; colour was never implemented).
+Changes, all drafted in LoopTroop:
+- N64P-5 narrowed to constellation lines only, plus recording the hardware report in docs/HARDWARE.md.
+- N64P-10 Round, gently coloured stars: discs for bright stars, B-V tint with a modest saturation boost.
+- N64P-11 Horizon and compass markers: horizon line, ground fill, N/NE/E... labels, az/alt readout.
+- N64P-12 Zoom: fixed FOV steps from 90 to ~10 deg; everything follows the FOV.
+Proposed order: N64P-5 → N64P-10 → N64P-11 → N64P-6 → N64P-7 → N64P-8 (time controls) → N64P-12.
