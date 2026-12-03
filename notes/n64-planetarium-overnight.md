@@ -372,3 +372,7 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - The rebuilt ROM `out/n64-planetarium-N64P-9.z64` is byte-identical to the preview already on the EverDrive.
   `make smoke` PASS, 977 lit, 0.0233.
 - Next: ornith35 reviewer backtest (`notes/reviewer-backtest.md`), then N64P-5.
+
+- **Reviewer backtest done (Dec 2, ~19:30 EST):** ornith35 and bolt both missed the mirrored-sky bug and approved
+  that diff. Details in `notes/reviewer-backtest.md`. hy4 stays the reviewer.
+- **N64P-5 started (Dec 2, ~19:35 EST)** with hy4 as the reviewer. Watcher `ltwatch-n64p5`.
