@@ -1,10 +1,9 @@
 [Unit]
-Description=Caddy HTTPS front for the agent factory UIs on the LAN (:8443 LoopTroop, :9443 llama-swap, :4443 host OpenCode)
+Description=Caddy HTTPS front for the agent factory UIs on the LAN (:8443 LoopTroop, :9443 llama-swap)
 After=network-online.target
 
 [Service]
 EnvironmentFile=%h/factory/private/secrets.env
-EnvironmentFile=%h/factory/private/opencode-host.env
 ExecStart=%h/factory/bin/caddy/caddy run --config %h/factory/configs/Caddyfile --adapter caddyfile
 Restart=on-failure
 RestartSec=5

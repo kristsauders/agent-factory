@@ -1,7 +1,6 @@
 # HTTPS front for the LAN (self-signed "Caddy Local Authority" cert; accept the browser warning once per device).
 #   https://192.168.202.132:8443  -> LoopTroop (127.0.0.1:3000; it only allows remote browsers over HTTPS)
 #   https://192.168.202.132:9443  -> llama-swap UI/API (127.0.0.1:9292), same user/password as OpenCode web
-#   https://192.168.202.132:4443  -> host (unsandboxed) OpenCode (127.0.0.1:4097), own password: private/opencode-host.env
 {
 	admin off
 	skip_install_trust
@@ -31,14 +30,6 @@ https://192.168.202.132:9443 {
 		opencode {env.LLAMASWAP_UI_HASH}
 	}
 	reverse_proxy 127.0.0.1:9292
-}
-
-https://192.168.202.132:4443 {
-	tls internal
-	basic_auth {
-		opencode {env.OPENCODE_HOST_HASH}
-	}
-	reverse_proxy 127.0.0.1:4097
 }
 
 # Lets the factory container reach llama-swap (which only listens on 127.0.0.1) via the Docker bridge address.

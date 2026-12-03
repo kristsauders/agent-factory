@@ -1,0 +1,14 @@
+[Unit]
+Description=OpenCode 2 shared service (desktop app's newest CLI; LAN 0.0.0.0:4098, pair devices with `opencode-cli pair`). Unsandboxed: runs as the user.
+After=network-online.target llama-swap.service
+Wants=llama-swap.service
+
+[Service]
+WorkingDirectory=%h
+Environment=PATH=%h/factory/bin/docker-cli:%h/.local/bin:/usr/local/nodejs/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/factory/scripts/opencode-v2-service.sh
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target
