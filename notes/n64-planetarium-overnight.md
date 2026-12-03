@@ -390,3 +390,15 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
     `joypad_get_buttons_pressed`; lines are drawn before stars.
 - **N64P-5 beads approved (20:50):** 16 beads including record-spec, restore-n64p9-cost-gate (cmp against the saved copies), the guard-band segment clipping, a LINES=0 build knob for the on/off frame-time measurement, and final-review.
 - **N64P-5 setup plan approved (20:55):** nothing to install; probes only. Coding starts.
+
+- **N64P-5 final review looped overnight (Dec 3).** All 15 coding beads were done by 00:13. The final review then
+  timed out at 3 h three times, and each reset discarded the committed fixes.
+  - Attempt 1: packer 1 medium and 4 low, fixed in b5a7357; render core APPROVE; ROM/docs no verdict.
+  - Attempt 2: console C 2 medium, fixed in 7494de2; packer round 2, fixed in f623439; Python ROM gates.
+  - Attempt 3: was re-reviewing from scratch.
+  - The watcher was also OOM-killed once, around 00:50.
+- **07:55, at the user's request:** pinned the fixes as `refs/keep/n64p5-fix-*`. Stopped factory-agents with
+  `systemctl --user stop`, which went through deactivating to failed after about 2 min; on start the ticket was
+  BLOCKED_ERROR. Retried with a handover note: cherry-pick the three fixes, run the gates, re-measure if needed, record
+  a Decision on review coverage, no new reviewer calls.
+- **The user says: don't start the next ticket (N64P-10) until we have a better approach for the final review.**
