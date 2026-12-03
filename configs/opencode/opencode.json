@@ -190,16 +190,6 @@
             "output": 32768
           }
         },
-        "mistral4": {
-          "name": "mistral4 \u00b7 Mistral Small 4 119B-A6B Q3 \u00b7 64K (retired: 26/31 on Nov 23 eval)",
-          "reasoning": true,
-          "tool_call": true,
-          "temperature": true,
-          "limit": {
-            "context": 65536,
-            "output": 16384
-          }
-        },
         "ornith35": {
           "name": "ornith35 \u00b7 Ornith-1.5 35B-A3B Q6_K \u00b7 128K (fallback implementer)",
           "reasoning": true,
@@ -208,65 +198,6 @@
           "limit": {
             "context": 131072,
             "output": 32768
-          },
-          "variants": {
-            "low": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "low"
-              }
-            },
-            "medium": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "medium"
-              }
-            },
-            "high": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "high"
-              }
-            },
-            "xhigh": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "xhigh"
-              }
-            }
-          }
-        },
-        "gptoss": {
-          "name": "gptoss \u00b7 gpt-oss-120b MXFP4 \u00b7 128K \u00b7 retired Nov 28",
-          "reasoning": true,
-          "tool_call": true,
-          "temperature": true,
-          "limit": {
-            "context": 131072,
-            "output": 32768
-          },
-          "variants": {
-            "low": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "low"
-              }
-            },
-            "medium": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "medium"
-              }
-            },
-            "high": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "high"
-              }
-            }
-          }
-        },
-        "ornith122": {
-          "name": "ornith122 \u00b7 Ornith-1.5 122B UD-Q2_K_XL \u00b7 64K \u00b7 retired Nov 28",
-          "reasoning": true,
-          "tool_call": true,
-          "temperature": true,
-          "limit": {
-            "context": 65536,
-            "output": 16384
           },
           "variants": {
             "low": {

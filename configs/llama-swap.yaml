@@ -130,18 +130,6 @@ models:
     ttl: ${idle}
     capabilities: { tools: true, context: 131072 }
 
-  # Mistral Small 4 119B-A6B Q3_K_XL, experts partly in system RAM (auto-fit). ~20 tok/s, prompt ~170 tok/s.
-  "mistral4":
-    name: "Mistral Small 4 119B-A6B Q3 · 64K · retired"
-    cmd: |
-      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
-      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
-      -m ${models}/Mistral-Small-4-119B-2603-GGUF/Mistral-Small-4-119B-2603-UD-Q3_K_XL-00001-of-00003.gguf
-      -c 65536 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${think16}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    capabilities: { tools: true, context: 65536 }
-
   # --- candidates under test, Nov 23 2026 (scripts/agentic_eval.py, bench/agentic-eval.jsonl) ---
   # Ornith-1.5-35B-A3B Q6_K (Qwen3.5-based MoE, ~3B active), both GPUs (auto-fit; a fixed -ts 78,22 ran out of memory on the 3090), 128K.
   "ornith35":
@@ -154,24 +142,6 @@ models:
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters: *qwen_effort
-    capabilities: { tools: true, context: 131072 }
-
-  # OpenAI gpt-oss-120b MXFP4 (117B MoE, ~5B active), experts partly in system RAM (auto-fit), 128K.
-  "gptoss":
-    name: "gpt-oss-120b MXFP4 · 128K · retired Nov 28"
-    cmd: |
-      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
-      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
-      -m ${models}/gpt-oss-120b-GGUF/gpt-oss-120b-MXFP4.gguf
-      -c 131072 --device CUDA0,CUDA1 --fit on --fit-target 1024,512
-      --temp 1.0 --top-p 1.0 --top-k 0 --chat-template-kwargs '{"reasoning_effort":"high"}' ${think32}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters:
-      setParamsByID:
-        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_effort: low } }
-        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
-        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
     capabilities: { tools: true, context: 131072 }
 
   # Thinking Machines Inkling 2 Mini UD-Q8_K_XL (looped MoE, 26B / ~3.4B active), all on GPU, 32K.
@@ -231,17 +201,6 @@ models:
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 131072 }
 
-  # Flash-Next Coder IQ1_M on Strata (ISTA-DASLab GSQ-RCO-Coder: 256 of 512 experts kept, coding-tuned), 128K,
-  # same engine settings as strata-flashnext (3090 + RAM, MTP, int8 KV). Dec 3: speed-test candidate only.
-  "strata-coder":
-    name: "Qwen3.8-Flash-Next Coder IQ1_M on Strata · 128K · ruled out Dec 3 (slower than strata-flashnext)"
-    cmd: ${env.HOME}/.local/bin/strata serve --profile launch-coder --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
-    checkEndpoint: /v1/models
-    ttl: ${idle}
-    filters:
-      setParams: { reasoning_budget_tokens: 10000 }
-    capabilities: { tools: true, context: 131072 }
-
   # Tencent Hy4-Flash SQ-64 on Strata (own engine strata-hy4), DFly2 drafter, 128K. Experts: 44 GB in RAM + 11.7 GB on
   # the 3090 (2070S off); the 68 GB Engram table is read from the SSD. Uses most of the 64 GB RAM while loaded.
   # Downloaded Nov 27 with `strata install --no-start`, so it uses setup's run config, not a launch profile.
@@ -262,19 +221,6 @@ models:
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 131072 }
 
-  # Ornith-1.5-122B UD-Q2_K_XL (Qwen3.5-based MoE), experts partly in system RAM (auto-fit), 64K.
-  "ornith122":
-    name: "Ornith-1.5 122B UD-Q2_K_XL · 64K · retired Nov 28"
-    cmd: |
-      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
-      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
-      -m ${models}/Ornith-1.5-122B-GGUF/Ornith-1.5-122B-UD-Q2_K_XL.gguf
-      -c 65536 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${kv8} ${qwen_thinking} ${think16}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters: *qwen_effort
-    capabilities: { tools: true, context: 65536 }
-
 routing:
   router:
     use: matrix
@@ -289,15 +235,11 @@ routing:
           long_alone: "coder-long"
           planner_alone: "planner"
           bolt_alone: "bolt"
-          mistral4_alone: "mistral4"
           ornith35_alone: "ornith35"
-          gptoss_alone: "gptoss"
-          ornith122_alone: "ornith122"
           inkling_alone: "inkling"
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
-          strata_coder_alone: "strata-coder"
         evict_costs:
           helper: 1
           coder: 3
