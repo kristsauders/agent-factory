@@ -458,3 +458,6 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   constants or smoke thresholds, record such conflicts as "open: needs owner decision".
 - 17:30 user installed /etc/systemd/system/user@.service.d/95-oomd-no-pressure-kill.conf (ManagedOOMMemoryPressure=auto);
   oomd killed the Claude app at 17:10 (pressure 92.8% > 90%). Running unit still shows kill until reboot or set-property.
+- 17:38 N64P-13 interview approved.
+- 17:50 N64P-13 PRD approved as drafted (one hy4 call, 2 h cap, fixes only for confirmed plain defects).
+- 18:05 N64P-13 beads approved (6): record-spec, invoke-reviewer-hy4 (edited: writes docs/reviews/N64P-13-reviewer-raw.md with timestamps and commits it, since the next bead is a new session), write-review-record, fix-projection-defects, fix-segment-defects, verify-gates.
