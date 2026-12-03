@@ -402,3 +402,4 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   BLOCKED_ERROR. Retried with a handover note: cherry-pick the three fixes, run the gates, re-measure if needed, record
   a Decision on review coverage, no new reviewer calls.
 - **The user says: don't start the next ticket (N64P-10) until we have a better approach for the final review.**
+- **Dec 3 plan (user):** per-bead reviewer backtest with ornith35, bolt and Muse (local/reviewer) on 5 bug-introducing beads of N64P-3/4, after N64P-5 is done; if they miss, try the hy4 cache fix. Then a long-context speed test of Strata's Flash-Next Coder (IQ1_M) before any quality test; it must be much faster than strata-flashnext to be worth it. Hold N64P-10.
