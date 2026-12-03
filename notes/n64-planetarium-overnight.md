@@ -380,3 +380,11 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   `/home/krists-auders/factory/repos/_n64p9-final-test/` (the relative path in the ticket didn't work from the
   worktree, so the ticket text was fixed); the agent picks a line style dimmer than the faintest stars and records
   it as a Decision.
+- **N64P-5 PRD approved (20:20) with two corrections:**
+  - Lines with an end off-screen are now still drawn, and the RDP scissor clips them at the screen edge. The draft
+    skipped the whole segment, so lines would have popped out of view near the edges. Instead there is a named guard
+    band so far-off endpoints can't overflow `rdpq_triangle`'s fixed-point coordinates.
+  - The line colour went from luma about 50 to about 67, RGBA(56, 68, 96), so it reads on a CRT. That is still below
+    the faintest star's grey of 96.
+  - The rest stands: whole segments are skipped when an end is behind the view or below the horizon; C-down uses
+    `joypad_get_buttons_pressed`; lines are drawn before stars.
