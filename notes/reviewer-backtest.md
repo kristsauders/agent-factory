@@ -85,3 +85,21 @@ Takeaways:
 - strata-inkling is the only non-hy4 model to catch H1, with no high false positives, at ~2 min per bead
   (4x faster than the next fastest). It still misses about half (L1, M2, M3, L2, M4), so it is not a full hy4 replacement.
 - Single run per model; two more strata-inkling passes running to check consistency.
+
+### strata-inkling consistency (3 runs, same prompts)
+
+| Bug | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| H1 mirrored sky | caught (medium, REQUEST_CHANGES) | raised only as a low "question" | missed (APPROVE) |
+| M1 start alt | caught | caught | caught |
+| H2 convert not probed | low | low | low |
+| M5 trap doesn't exit | caught | caught | caught |
+| L1, M2, M3, L2, M4 | missed | missed | missed |
+| Time, 5 beads | 11.4 min | 9.6 min | 11 min |
+
+Extra consistent finding not in hy4's answer key: tests/test_catalog_pack.py compares the RA error in hours
+against the 0.05 deg tolerance (15x too loose); runs 2 and 3, and Muse. Looks real.
+Also flags "kill without wait" in the smoke cleanup (pgrep race); plausible.
+
+Verdict: strata-inkling per bead is cheap (~2 min/bead) and steady on 4 of the 9 bugs, but it catches the
+critical mirrored sky only 1 time in 3. Not enough to drop hy4. Next per plan: the hy4 cache fix.
