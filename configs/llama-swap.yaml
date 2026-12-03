@@ -177,16 +177,17 @@ models:
   # Thinking Machines Inkling 2 Mini UD-Q8_K_XL (looped MoE, 26B / ~3.4B active), all on GPU, 32K.
   # Nov 23: llama.cpp's looped support is new and slow here (12K prompt: 284 pp/s, 15 tok/s vs Ornith-35B 2164 / 104).
   # Its compute buffer grows with context: 128K needs ~11 GB extra on the 3090, and --fit spills experts to CPU (4-8 tok/s).
-  # Needs llama.cpp >= b12651 for the looped architecture, so it uses that build, not `current`.
+  # Needs llama.cpp >= b12651 for the looped architecture; `current` is b12948 since Dec 3.
+  # Dec 3: b12948 runs out of VRAM with -ngl 99 -ts 72,28 at warmup, so the placement is left to llama.cpp's fit.
   "inkling":
     name: "Inkling 2 Mini Q8_K_XL · 32K · candidate (slow on llama.cpp b12651)"
     cmd: |
-      ${env.HOME}/factory/bin/llama.cpp/llama-b12651/llama-server
+      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
       -m ${models}/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q8_K_XL.gguf
-      -c 32768 -ngl 99 --device CUDA0,CUDA1 -ts 72,28 -ub 256 ${kv8}
+      -c 32768 --device CUDA0,CUDA1 -ub 256 ${kv8}
       --temp 1.0 --chat-template-kwargs '{"reasoning_effort":"high"}' ${think8}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b12651"]
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     filters:
       setParamsByID:
@@ -228,6 +229,17 @@ models:
         "${MODEL_ID}:medium": { reasoning_effort: medium }
         "${MODEL_ID}:high":   { reasoning_effort: high }
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
+    capabilities: { tools: true, context: 131072 }
+
+  # Flash-Next Coder IQ1_M on Strata (ISTA-DASLab GSQ-RCO-Coder: 256 of 512 experts kept, coding-tuned), 128K,
+  # same engine settings as strata-flashnext (3090 + RAM, MTP, int8 KV). Dec 3: speed-test candidate only.
+  "strata-coder":
+    name: "Qwen3.8-Flash-Next Coder IQ1_M on Strata · 128K · ruled out Dec 3 (slower than strata-flashnext)"
+    cmd: ${env.HOME}/.local/bin/strata serve --profile launch-coder --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    checkEndpoint: /v1/models
+    ttl: ${idle}
+    filters:
+      setParams: { reasoning_budget_tokens: 10000 }
     capabilities: { tools: true, context: 131072 }
 
   # Tencent Hy4-Flash SQ-64 on Strata (own engine strata-hy4), DFly2 drafter, 128K. Experts: 44 GB in RAM + 11.7 GB on
@@ -285,6 +297,7 @@ routing:
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
+          strata_coder_alone: "strata-coder"
         evict_costs:
           helper: 1
           coder: 3

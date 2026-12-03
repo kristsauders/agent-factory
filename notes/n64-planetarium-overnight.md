@@ -413,3 +413,28 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   - The cost is the line quads' draw queue (~5.6 ms) plus re-projecting the segments (~6.5 ms).
   - Follow-up ticket candidate: line performance (batch the quads / fill-mode lines, project segments from the star
     cache). Check on hardware first.
+
+## 2026-12-03: updates and speed tests
+
+- **Updates:**
+  - llama.cpp b12546 → b12948. The `current` symlink now points to b12948, and the old builds are kept. Inkling
+    moved from b12651 to `current`.
+  - Strata 0.2.22 → 0.2.24: engine and Inkling engine 0.1.69 → 0.1.72; hy4 unchanged at 0.1.67. `strata components
+    rollback` returns to the old engine.
+- **Inkling on b12948** ran out of VRAM at warmup with `-ngl 99 -ts 72,28`. It now uses llama.cpp's automatic fit.
+- **New `scripts/speed_probe_long.py`** reads a large prompt of source and writes 400 tokens. Results go to
+  `bench/speed-probe-long.jsonl`.
+
+| model | 7.5K read / write tok/s | long read / write tok/s (prompt tokens) |
+|---|---|---|
+| strata-flashnext | 1489 / 94.2 | 1913 / 89.1 (100K) |
+| strata-coder (new) | 1537 / 86.8 | 1747 / 82.7 (100K) |
+| ornith35 | 2938 / 113.7 (was 2191 / 101) | 2372 / 73.6 (58K); 1991 / 42.6 (100K) |
+| bolt | 1045 / 85.3 | 1024 / 79.6 (62K); 939 / 73.1 (103K) |
+| Muse (reviewer) | 886 / 54.5 | 760 / 59.5 (92K) |
+| strata-inkling | 1484 / 62.3 (was 1117 / 61.9) | 1080 / 46.2 (61K; 64K max) |
+| inkling, llama.cpp | 848 / 54.1 (was ~284 / 15) | 729 / 49.1 (29K; 32K max) |
+
+- **Coder ruled out:** it is slower than Flash-Next both at 7.5K and at 100K, so there was no quality test (the
+  user's bar is that it must be much faster).
+- **The per-bead reviewer backtest has started:** ornith35, bolt, Muse and strata-inkling, each on 5 beads.

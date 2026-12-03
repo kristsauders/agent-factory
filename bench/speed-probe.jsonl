@@ -7,3 +7,10 @@
 {"model": "coder", "load_s": 27.6, "prompt_tokens": 7942, "prompt_tps": 828.9, "gen_tokens": 400, "gen_tps": 39.3, "date": "20261128"}
 {"model": "bolt", "load_s": 27.9, "prompt_tokens": 7546, "prompt_tps": 1006.4, "gen_tokens": 400, "gen_tps": 84.2, "date": "20261128"}
 {"model": "strata-inkling", "load_s": 31.1, "prompt_tokens": 9915, "prompt_tps": 1116.9, "gen_tokens": 400, "gen_tps": 61.9, "date": "20261128"}
+{"model": "inkling", "load_s": 8.5, "prompt_tokens": 9915, "prompt_tps": 847.8, "gen_tokens": 400, "gen_tps": 54.1, "date": "20261203"}
+{"model": "strata-inkling", "load_s": 28.1, "prompt_tokens": 9915, "prompt_tps": 1484.2, "gen_tokens": 400, "gen_tps": 62.3, "date": "20261203"}
+{"model": "ornith35", "load_s": 34.7, "prompt_tokens": 7900, "prompt_tps": 2938.4, "gen_tokens": 400, "gen_tps": 113.7, "date": "20261203"}
+{"model": "bolt", "load_s": 25.6, "prompt_tokens": 7546, "prompt_tps": 1045.0, "gen_tokens": 400, "gen_tps": 85.3, "date": "20261203"}
+{"model": "reviewer", "load_s": 20.4, "prompt_tokens": 7179, "prompt_tps": 885.8, "gen_tokens": 400, "gen_tps": 54.5, "date": "20261203"}
+{"model": "strata-flashnext", "load_s": 75.6, "prompt_tokens": 7942, "prompt_tps": 1488.9, "gen_tokens": 400, "gen_tps": 94.2, "date": "20261203"}
+{"model": "strata-coder", "load_s": 51.0, "prompt_tokens": 7942, "prompt_tps": 1536.5, "gen_tokens": 400, "gen_tps": 86.8, "date": "20261203"}
