@@ -388,3 +388,4 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
     the faintest star's grey of 96.
   - The rest stands: whole segments are skipped when an end is behind the view or below the horizon; C-down uses
     `joypad_get_buttons_pressed`; lines are drawn before stars.
+- **N64P-5 beads approved (20:50):** 16 beads including record-spec, restore-n64p9-cost-gate (cmp against the saved copies), the guard-band segment clipping, a LINES=0 build knob for the on/off frame-time measurement, and final-review.
