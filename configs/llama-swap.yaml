@@ -31,8 +31,9 @@ macros:
   think32: --reasoning-budget 20000 --reasoning-budget-message "Thinking budget used up, so stop planning now. Give the answer, or make the next tool call, working in small steps."
   think16: --reasoning-budget 10000 --reasoning-budget-message "Thinking budget used up, so stop planning now. Give the answer, or make the next tool call, working in small steps."
   think8: --reasoning-budget 5000 --reasoning-budget-message "Thinking budget used up, so stop planning now. Give the answer, or make the next tool call, working in small steps."
-  # idle minutes before a model is unloaded (frees the GPUs for games etc.)
-  idle: 1800
+  # idle seconds before a model is unloaded; 0 = never (Dec 3, user: keep the last model loaded, unload by hand
+  # from the llama-swap UI before gaming; other models still evict it when they need its GPU)
+  idle: 0
 
 models:
   # Default worker. Qwen3.8-27B Q6_K, 128K, split across both GPUs. ~44 tok/s @8K, ~29 tok/s @100K.
