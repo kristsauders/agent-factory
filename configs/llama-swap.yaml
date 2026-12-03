@@ -169,10 +169,17 @@ models:
     cmd: >-
       ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-hy4-flash-sq-64.json
       --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    # Dec 3: HY4_DEC_PCIE_SHARE=0 (Strata #6848: never slower, +15-17% when the CPU is busy).
+    env: ["HY4_DEC_PCIE_SHARE=0"]
     checkEndpoint: /v1/models
     ttl: ${idle}
+    # Dec 3: thinking capped at 8K (was 20K: up to 30 min per turn at ~11 tok/s; long thinking can loop, #6530).
+    # Model-card sampling pinned (temp 0.9, top_p 1.0, top_k off). The run config now also has the conversation
+    # cache (--conversation-cache-dir Strata-data/hy4-convcache, 40 GiB) so a re-rendered last turn rewinds instead
+    # of re-reading the whole prompt (#6996). Prompt chunk is already 4096 at 128K (engine's own plan).
+    # Note: Strata clamps reasoning_effort to no_think | high | max, so low/medium/high below all mean "high".
     filters:
-      setParams: { reasoning_budget_tokens: 20000 }
+      setParams: { reasoning_budget_tokens: 8000, temperature: 0.9, top_p: 1.0 }
       setParamsByID:
         "${MODEL_ID}:low":    { reasoning_effort: low }
         "${MODEL_ID}:medium": { reasoning_effort: medium }

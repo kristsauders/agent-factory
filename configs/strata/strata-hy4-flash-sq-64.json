@@ -1,0 +1,61 @@
+{
+ "exe": "component:strata-hy4",
+ "args": [
+  "--native",
+  "/home/krists-auders/.local/share/strata/Strata-data/models/hy4-flash/Hy4-Flash-SQ-64.strata",
+  "--engram",
+  "/home/krists-auders/.local/share/strata/Strata-data/models/hy4-flash/Hy4-Flash-Engram-Q8.strata",
+  "--max-context",
+  "131072",
+  "--session-reuse",
+  "1",
+  "--vram-experts-gb",
+  "11.70",
+  "--ram-experts-gb",
+  "44.34",
+  "--conversation-cache-dir",
+  "/home/krists-auders/.local/share/strata/Strata-data/hy4-convcache",
+  "--conversation-cache-gib",
+  "40",
+  "--conversation-cache-min-tokens",
+  "1024"
+ ],
+ "cwd": "/home/krists-auders/.local/share/strata/terminal/0.1.69",
+ "tokenizer": "/home/krists-auders/.local/share/strata/Strata-data/packs/hy4-flash-sq-64/tokenizer",
+ "model_name": "hy4-flash-sq-64",
+ "arch": "hy4flash",
+ "log": "/home/krists-auders/.local/share/strata/install/strata-hy4-flash-sq-64.log",
+ "lib_dirs": [],
+ "port": 8080,
+ "drafting": "dfly2",
+ "gpu_roles": {
+  "0": "main"
+ },
+ "gpu": 0,
+ "gpu_order": "as_given",
+ "gpu_cards": {
+  "0": "RTX 3090"
+ },
+ "gpus_asked": true,
+ "shape_title": "Tencent Hy4-Flash",
+ "args_written": [
+  "--native",
+  "/home/krists-auders/.local/share/strata/Strata-data/models/hy4-flash/Hy4-Flash-SQ-64.strata",
+  "--engram",
+  "/home/krists-auders/.local/share/strata/Strata-data/models/hy4-flash/Hy4-Flash-Engram-Q8.strata",
+  "--max-context",
+  "131072",
+  "--session-reuse",
+  "1",
+  "--vram-experts-gb",
+  "11.70",
+  "--ram-experts-gb",
+  "44.34",
+  "--conversation-cache-dir",
+  "/home/krists-auders/.local/share/strata/Strata-data/hy4-convcache",
+  "--conversation-cache-gib",
+  "40",
+  "--conversation-cache-min-tokens",
+  "1024"
+ ]
+}

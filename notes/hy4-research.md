@@ -39,3 +39,43 @@ Machine: i7-9700K (8 cores, AVX2, no VNNI/AVX-512), 64 GB DDR4 (XMP off), 3090 c
 - Or OpenRouter Hy4-Flash for end-of-ticket review: full precision (SQ-64 has mean KL 0.23 on reasoning prompts),
   1M context, fast. A ticket review is likely well under $0.50. Sends the diff to Tencent Cloud: the repo is private,
   so that is the user's call.
+
+## Second RTX 3090: what it would change (estimate, 2026-12-03)
+Board: ASUS PRIME Z390-P. Slot 1 is CPU x16 (the 3090, gen3 x16); slot 2 is chipset gen3 x4 (the 2070S runs x4 now).
+A second 3090 would replace the 2070S (only two x16-size slots), so the helper model moves onto a 3090 and
+the second card gets ~3.9 GB/s, a quarter of the first.
+
+- **hy4:** experts now 11.7 GB VRAM / 44.3 GB RAM (79% on the CPU). With ~22 GB more VRAM: ~34 / ~22 GB (40% on
+  the CPU). Decode is bound by the CPU expert pass, so roughly 1.6-1.9x (est. 17-20 tok/s, cf. RTX 5070 + 12700K at
+  20-23, 2x 4090 at ~35). Cold prompt reading streams the RAM experts per chunk, so it gains too, but the x4 slot
+  limits how much. ~22 GB of RAM is freed for the Engram table's page cache (fewer SSD reads). Strata supports
+  `--gpus` / `--layer-split auto`; one open bug: conversation cache + 2-GPU layer split crashed on AMD (#6953).
+- **Flash-Next (implementer):** ~43 GB of experts in RAM today; ~22 GB more in VRAM is a large cut of the CPU share,
+  probably 1.3-1.6x decode and faster long-prompt reading. Needs Strata's Qwen engine to split across cards (check).
+- **Workflow:** the bigger win may be keeping the reviewer resident: Flash-Next on card 0 (+RAM) and Strata Inkling
+  (fits in 24 GB) on card 1, so per-bead reviews stop swapping models (load/unload per bead was the old complaint).
+- **llama.cpp models** (coder/planner already split 3090 + 2070S): 16 GB more VRAM, fewer CPU layers, bigger contexts.
+- Caveats: the x4 chipset slot; PSU (two 3090s at the 200 W cap plus the CPU: fine on ~850 W, check transients);
+  case fit (3-slot cards). The planned LGA1700 DDR4 board would give x8/x8 and a faster CPU for the expert pass.
+
+## Applied 2026-12-03 (user request) and probe result
+- Run config (`~/.local/share/strata/install/strata-hy4-flash-sq-64.json`, copy in configs/strata/):
+  `--conversation-cache-dir ~/.local/share/strata/Strata-data/hy4-convcache --conversation-cache-gib 40
+  --conversation-cache-min-tokens 1024`. Prompt chunk was already 4096 (engine's plan at 128K): unchanged.
+- llama-swap strata-hy4: env HY4_DEC_PCIE_SHARE=0; setParams reasoning_budget_tokens 8000 (was 20000),
+  temperature 0.9, top_p 1.0 (model card; Strata already applied these when the client sent none).
+  "medium" effort does not exist for hy4: Strata clamps every effort to no_think | high | max, so the budget is the lever.
+- New subagent `reviewer-hy4` (hy4) for review-only tickets; `reviewer` stays Strata Inkling for per-bead reviews.
+- XMP is now on (user).
+- Probe (scripts/hy4_cache_probe.py, 3 turns, ~7K-token prompt, reply re-sent without thinking, tools declared):
+
+| turn | prompt | cached | time to first token | decode |
+|---|---|---|---|---|
+| 1 (cold, right after load) | 6,999 | 0 | 70.9 s | ~20 tok/s |
+| 2 | 7,064 | 6,999 | **1.4 s** | ~23 tok/s (1,500 tokens) |
+| 3 | 7,580 | 7,064 | **4.9 s** | ~22.5 tok/s (1,038 tokens) |
+
+  Cache reuse works. Decode about doubled vs the Nov 28 ~10.7 tok/s (XMP + HY4_DEC_PCIE_SHARE=0 + DFly2 on
+  thinking text; not separated). The cold first read (~100 tok/s) is slower than the 529 tok/s probe of Nov 28,
+  probably first-request warm-up after load; check on the review ticket.
+- Draft review ticket N64P-13 "Code review: render layer (hy4 review test)" created, not started.
