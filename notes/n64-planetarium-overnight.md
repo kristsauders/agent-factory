@@ -389,3 +389,4 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   - The rest stands: whole segments are skipped when an end is behind the view or below the horizon; C-down uses
     `joypad_get_buttons_pressed`; lines are drawn before stars.
 - **N64P-5 beads approved (20:50):** 16 beads including record-spec, restore-n64p9-cost-gate (cmp against the saved copies), the guard-band segment clipping, a LINES=0 build knob for the on/off frame-time measurement, and final-review.
+- **N64P-5 setup plan approved (20:55):** nothing to install; probes only. Coding starts.
