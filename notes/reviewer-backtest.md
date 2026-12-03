@@ -31,4 +31,25 @@ N64P-4, whole ticket (hy4: 85 min):
 Pass bar for adopting a model: catches H1 (the mirrored sky) and most of M1/M2/H2, without a pile of false positives, at a clearly shorter time.
 
 ## Results
-(pending)
+## Results (2026-12-02)
+
+Same prompts as hy4's original reviews; worktrees at the pre-fix commits. "default" = OpenCode fell back to its
+default agent (reviewer.md is subagent-only); later runs use `configs/opencode/agent/revtest-reviewer.md`, a
+primary-mode copy with the same prompt and permissions.
+
+| Case | hy4 (original) | ornith35 default | ornith35 reviewer | bolt reviewer |
+|---|---|---|---|---|
+| P3 render+rom: H1 mirrored sky | caught | **missed** | **missed** | **missed** |
+| P3 render+rom: M1 start alt 45 vs 30 | caught | caught | missed | missed |
+| P3 render+rom: L1 dfs_init unchecked | caught | missed | missed | missed |
+| P3 packer: M2 silent vmag drop | caught | missed | - | missed |
+| P3 packer: M3 tautological NaN test | caught | missed | - | missed |
+| P4: H2 convert not probed | caught | missed | - | caught (as medium) |
+| P4: M4 timeout after capture, M5 trap | caught | missed | - | missed |
+| False positives | - | 1 (worktree artefact: .ticket/ absent) | 0 (but said bash was blocked) | 0 |
+| Time (render+rom / packer / p4) | ~25-80 min each | 9.4 / 6.8 / 25 min | 21 min | 12.5 / 10.4 / 14.7 min |
+
+Verdict: neither passes the bar. Neither caught H1, the only user-visible bug in the set; both approved the
+render+rom diff. bolt caught 1 of 7 real findings, ornith35 at best 1 of 7. hy4 stays the reviewer for now.
+Options for speed instead: fix hy4's cache misses (thinking dropped from history), or scope reviews smaller.
+
