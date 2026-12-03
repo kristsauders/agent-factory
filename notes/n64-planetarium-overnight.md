@@ -448,3 +448,7 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - Done: `reviewer` agent -> local/strata-inkling; PROM_CODING gets a [lean] Per-Bead Review step; `final-review`
   bead removed from PROM20/22 and the coverage prompts; AGENTS.md updated; prompts applied live; factory-agents restarted.
 - **Hold:** user may want the GPUs this afternoon; don't start N64P-10 until they say so.
+
+## 2026-12-03 17:09 — N64P-13 started (hy4 render-layer review test)
+- User said go. hy4 now runs with the conversation cache, HY4_DEC_PCIE_SHARE=0, an 8K thinking budget and temp 0.9 / top_p 1.0.
+- Watcher `ltwatch-n64p13`. Measure: reviewer-hy4 wall time, findings, and how many are confirmed.
