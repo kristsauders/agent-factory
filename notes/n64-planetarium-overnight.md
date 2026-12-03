@@ -438,3 +438,13 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - **Coder ruled out:** it is slower than Flash-Next both at 7.5K and at 100K, so there was no quality test (the
   user's bar is that it must be much faster).
 - **The per-bead reviewer backtest has started:** ornith35, bolt, Muse and strata-inkling, each on 5 beads.
+
+## 2026-12-03 afternoon: review process change (user decision)
+- Per-bead backtest (notes/reviewer-backtest.md): ornith35, bolt, Muse missed the mirrored sky even per bead;
+  Strata Inkling caught it 1 time in 3 but steadily caught 4/9 planted bugs at ~2 min per bead, with no high false positives.
+- **User decision:** Strata Inkling reviews every bead; the hy4 whole-ticket final review is removed for now
+  (too slow). Rely on tests, emulation and the user's hardware testing. Later ideas: dedicated review-only tickets on
+  small areas with the hy4 cache fix, or an OpenRouter model for end-of-ticket review.
+- Done: `reviewer` agent -> local/strata-inkling; PROM_CODING gets a [lean] Per-Bead Review step; `final-review`
+  bead removed from PROM20/22 and the coverage prompts; AGENTS.md updated; prompts applied live; factory-agents restarted.
+- **Hold:** user may want the GPUs this afternoon; don't start N64P-10 until they say so.

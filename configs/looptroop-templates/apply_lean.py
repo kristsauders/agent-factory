@@ -20,26 +20,27 @@ PRIOR = TAG + ("Prior Specs: if docs/specs/ exists in the repository, read the e
 INTERVIEW = TAG + ("Question Budget (overrides the guidance above): ask at most 3 questions, and only about decisions that block the "
     "work and that a reasonable engineer could not settle from the ticket, the repository and docs/specs/. Everything else is decided "
     "later in the PRD and recorded as a 'Decision:' item. If nothing blocks, ask a single question that confirms scope.")
-FIXED_BEADS = TAG + ("Mandatory Beads (operator policy, always include, in addition to the PRD-derived beads): "
-    "(1) `record-spec`, no dependencies: copy the approved PRD at .ticket/prd.yaml verbatim to docs/specs/<TICKET-ID>-prd.yaml and the "
+FIXED_BEADS = TAG + ("Mandatory Bead (operator policy, always include, in addition to the PRD-derived beads): "
+    "`record-spec`, no dependencies: copy the approved PRD at .ticket/prd.yaml verbatim to docs/specs/<TICKET-ID>-prd.yaml and the "
     "interview at .ticket/interview.yaml to docs/specs/<TICKET-ID>-interview.yaml, and add one line for the ticket (id, title, one-sentence "
     "summary) to docs/specs/README.md (create it with a one-line header if missing); test: the files exist and the PRD copy is "
-    "byte-identical to .ticket/prd.yaml. "
-    "(2) `final-review`, the last bead, blocked by every other bead: a review is explicitly requested, so call the `reviewer` subagent "
-    "once with the ticket goal and the project's test/lint/build commands. Scope the review to this ticket's own hand-written changes: "
-    "first run `git fetch -q origin && git merge-base origin/main HEAD` and review only `git diff <that merge-base>..HEAD`, excluding "
-    "generated or vendored files (test vectors, generated headers, lockfiles, data dumps) with `-- . ':(exclude)<path>'`; check the size "
-    "with `--shortstat`, and if it is still over ~4,000 lines, split it by area (e.g. src/, tests/, build files) into separate reviewer "
-    "calls. Tell the reviewer to read diff hunks plus minimal context, not whole files, to look for real functional defects rather than "
-    "style, and to keep its verdict within its reply limit. Reviews are slow (a local reviewer reads roughly 2,000-4,000 diff lines "
-    "an hour), so make the reviewer calls one at a time, never in parallel, and act on each one as soon as it returns: commit fixes "
-    "for every high and medium finding (and trivial low ones) before starting the next area, so findings are never lost to the iteration "
-    "time limit. After all areas, rerun those commands and, if anything was fixed, make one short follow-up reviewer call scoped only to "
-    "the diff of your fix commits (at most 2 such rounds); record the verdict and what was fixed or left open; "
-    "tests: the project's full test command (plus its build/cross target if the ticket has one). "
-    "Keep both beads through refinement, coverage revision and expansion; they need no PRD story mapping.")
-COVER_BEADS = TAG + ("The `record-spec` and `final-review` beads are mandated by operator policy: never report them as gaps or "
-    "unmapped work, and never remove them.")
+    "byte-identical to .ticket/prd.yaml. Keep it through refinement, coverage revision and expansion; it needs no PRD story mapping. "
+    "Do not add a whole-ticket review bead: every bead is reviewed on its own as part of implementing it.")
+COVER_BEADS = TAG + ("The `record-spec` bead is mandated by operator policy: never report it as a gap or unmapped work, and never "
+    "remove it. A missing review bead is not a gap (reviews happen inside each bead).")
+BEAD_REVIEW = TAG + ("Per-Bead Review (operator policy; this is an explicit review request): before you change anything, run "
+    "`git rev-parse HEAD` and keep it as BASE. When the bead's checks pass, commit your work, then call the `reviewer` subagent once "
+    "(skip this only for `record-spec` and for beads that changed nothing but docs). Give it: the bead id and title, the bead's "
+    "description, acceptance criteria and test commands copied from `bead_data`, the ticket's PRD path (.ticket/prd.yaml), and "
+    "'Review ONLY this bead's change: `git diff BASE..HEAD`; read surrounding code as needed. Look for real defects: wrong behaviour, "
+    "deviations from the PRD or the bead's spec, wrong signs, axes, units or constants, inputs that are silently mishandled, tests "
+    "that cannot fail or miss the behaviour they claim to cover, and unchecked error paths. Do not report style. For each finding: "
+    "severity (high/medium/low), file:line, why, minimal fix. End with APPROVE or REQUEST_CHANGES and counts by severity; under "
+    "1000 words.' Then verify each high and medium finding against the code and the PRD yourself: fix the real ones (and trivial "
+    "real lows), add or correct a test that would have caught it, rerun the checks and commit; do not change correct code to satisfy "
+    "a wrong finding. If you fixed anything, make at most one follow-up reviewer call scoped to `git diff` of your fix commits. "
+    "Record in the bead's final commit message one line: `Review: <verdict>; fixed: <ids or none>; rejected: <ids and why, or none>`. "
+    "Set the qualitative check to pass only after this.")
 COVER_PRD = TAG + ("Report only real gaps (a requirement or decision from the answers that the PRD misses or contradicts). Do not ask "
     "for more detail, restatement or extra tests; the PRD is deliberately short.")
 
@@ -54,6 +55,7 @@ EDITS = {
     "PROM23":  [COVER_BEADS],
     "PROM24":  [COVER_BEADS],
     "PROM25":  [COVER_BEADS],
+    "PROM_CODING": [BEAD_REVIEW],
 }
 
 def main(dry):

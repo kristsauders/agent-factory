@@ -1,7 +1,7 @@
 ---
-description: Independent code reviewer (Tencent Hy4-Flash, the most accurate model here, a different family from the Qwen implementer; 128K context; slow, about 25 min per review). Use only when a review is explicitly requested (by the user, or a LoopTroop ticket's final review task). Give it the goal, the base branch/commit and the test and lint commands. It reports problems; it does not edit.
+description: Independent code reviewer (Inkling 2 Mini on Strata, a different family from the Qwen implementer; 64K context; fast, about 2 min per bead). Use only when a review is explicitly requested (by the user, or LoopTroop's per-bead review step). Give it one bead's goal, its base commit and test commands. It reports problems; it does not edit.
 mode: subagent
-model: local/strata-hy4
+model: local/strata-inkling
 permission:
   edit: deny
   webfetch: deny

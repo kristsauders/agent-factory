@@ -10,8 +10,11 @@ What the lean set does (Nov 30, your request: Flash-Next alone for planning and 
 - PRD (PROM10b/12/13/13b): ~20K-character budget, few epics/stories, one-line criteria, no unrequested extras;
   undecided points become `Decision:` items; read `docs/specs/` first.
 - Beads (PROM20/22/23/24/25): every ticket gets `record-spec` (copies the approved PRD and interview to
-  `docs/specs/<ID>-*.yaml` and indexes them in `docs/specs/README.md`) and `final-review` (hy4 `reviewer` subagent on
-  `git diff main...HEAD`, the agent fixes high/medium findings, max 2 rounds).
+  `docs/specs/<ID>-*.yaml` and indexes them in `docs/specs/README.md`). No whole-ticket review bead (removed Dec 3:
+  hy4 took hours and hit the 3-hour iteration limit).
+- Coding (PROM_CODING): per-bead review. After a bead's checks pass, the implementer calls the `reviewer` subagent
+  (Strata Inkling, ~2 min) on `git diff <bead start>..HEAD`, verifies and fixes real high/medium findings, at most one
+  follow-up call, and records `Review: ...; fixed: ...; rejected: ...` in the bead's commit message.
 
 Settings that go with it: N64P project council = `[local/strata-flashnext]`, quorum 1, interview questions 3;
 profile `maxPrdCoveragePasses` and `maxBeadsCoveragePasses` = 2 (the minimum; per-project values are not accepted).
