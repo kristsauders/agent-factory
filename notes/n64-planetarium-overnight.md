@@ -403,3 +403,13 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   a Decision on review coverage, no new reviewer calls.
 - **The user says: don't start the next ticket (N64P-10) until we have a better approach for the final review.**
 - **Dec 3 plan (user):** per-bead reviewer backtest with ornith35, bolt and Muse (local/reviewer) on 5 bug-introducing beads of N64P-3/4, after N64P-5 is done; if they miss, try the hy4 cache fix. Then a long-context speed test of Strata's Flash-Next Coder (IQ1_M) before any quality test; it must be much faster than strata-flashnext to be worth it. Hold N64P-10.
+- **N64P-5 merged (Dec 3, 08:39 EST) → main 7c05e8d.** The handover attempt cherry-picked the three fixes
+  (4d23307, cf25bc2, 1f1436b), re-measured, and recorded the review coverage. LoopTroop's final test was committed
+  this time, so no untracked files were left. The ROM is `out/n64-planetarium-N64P-5.z64`; `make smoke` passes with
+  1772 lit pixels, fraction 0.0450.
+  - Frame time on ares, as the ticket reports it:
+    - at rest: 11.7 ms with lines on, 6.0 ms with lines off;
+    - panning: 36 ms with lines on (~28 fps, past the 30 fps fallback), 23 ms with lines off.
+  - The cost is the line quads' draw queue (~5.6 ms) plus re-projecting the segments (~6.5 ms).
+  - Follow-up ticket candidate: line performance (batch the quads / fill-mode lines, project segments from the star
+    cache). Check on hardware first.
