@@ -452,3 +452,9 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 ## 2026-12-03 17:09 — N64P-13 started (hy4 render-layer review test)
 - User said go. hy4 now runs with the conversation cache, HY4_DEC_PCIE_SHARE=0, an 8K thinking budget and temp 0.9 / top_p 1.0.
 - Watcher `ltwatch-n64p13`. Measure: reviewer-hy4 wall time, findings, and how many are confirmed.
+- 17:22 BLOCKED_ERROR: relevant-files scan returned prose, not the result block. Retried.
+- 17:35 N64P-13 interview answered: fix confirmed high/medium only, each with a failing-first test; reviewer-hy4 time
+  <45 min good, <=2 h acceptable, after 2 h record "no verdict" and finish (no second call); never change spec
+  constants or smoke thresholds, record such conflicts as "open: needs owner decision".
+- 17:30 user installed /etc/systemd/system/user@.service.d/95-oomd-no-pressure-kill.conf (ManagedOOMMemoryPressure=auto);
+  oomd killed the Claude app at 17:10 (pressure 92.8% > 90%). Running unit still shows kill until reboot or set-property.
