@@ -376,3 +376,7 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - **Reviewer backtest done (Dec 2, ~19:30 EST):** ornith35 and bolt both missed the mirrored-sky bug and approved
   that diff. Details in `notes/reviewer-backtest.md`. hy4 stays the reviewer.
 - **N64P-5 started (Dec 2, ~19:35 EST)** with hy4 as the reviewer. Watcher `ltwatch-n64p5`.
+- **N64P-5 interview answered (19:45):** lines on by default with C-down to toggle; the N64P-9 gate files are at
+  `/home/krists-auders/factory/repos/_n64p9-final-test/` (the relative path in the ticket didn't work from the
+  worktree, so the ticket text was fixed); the agent picks a line style dimmer than the faintest stars and records
+  it as a Decision.
