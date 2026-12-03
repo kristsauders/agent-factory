@@ -138,38 +138,6 @@
             }
           }
         },
-        "reviewer": {
-          "name": "reviewer \u00b7 Muse Glimmer 30B Q4_K_M \u00b7 128K (3090) \u00b7 spare (was reviewer)",
-          "reasoning": true,
-          "tool_call": true,
-          "temperature": true,
-          "limit": {
-            "context": 131072,
-            "output": 32768
-          },
-          "variants": {
-            "low": {
-              "chat_template_kwargs": {
-                "reasoning_strength": "low"
-              }
-            },
-            "medium": {
-              "chat_template_kwargs": {
-                "reasoning_strength": "medium"
-              }
-            },
-            "high": {
-              "chat_template_kwargs": {
-                "reasoning_strength": "high"
-              }
-            },
-            "xhigh": {
-              "chat_template_kwargs": {
-                "reasoning_strength": "xhigh"
-              }
-            }
-          }
-        },
         "helper": {
           "name": "helper \u00b7 Qwen3.5-9B Q4_K_XL \u00b7 64K (2070 SUPER)",
           "reasoning": false,
@@ -218,33 +186,6 @@
             "xhigh": {
               "chat_template_kwargs": {
                 "reasoning_effort": "xhigh"
-              }
-            }
-          }
-        },
-        "inkling": {
-          "name": "inkling \u00b7 Inkling 2 Mini Q8_K_XL \u00b7 32K (candidate, slow)",
-          "reasoning": true,
-          "tool_call": true,
-          "temperature": true,
-          "limit": {
-            "context": 32768,
-            "output": 8192
-          },
-          "variants": {
-            "low": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "low"
-              }
-            },
-            "medium": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "medium"
-              }
-            },
-            "high": {
-              "chat_template_kwargs": {
-                "reasoning_effort": "high"
               }
             }
           }

@@ -38,14 +38,12 @@ tell which model you are, assume the smallest reply limit, 8,192 tokens.
 | `local/coder-solo` | 96K tokens | 32,000 tokens |
 | `local/coder-long` | 256K tokens | 32,000 tokens |
 | `local/planner` | 32K tokens | 16,384 tokens |
-| `local/reviewer` | 128K tokens | 32,000 tokens |
 | `local/helper` | 64K tokens | 8,192 tokens |
 | `local/bolt` | 128K tokens | 32,000 tokens |
 | `local/mistral4` | 64K tokens | 16,384 tokens |
 | `local/ornith35` | 128K tokens | 32,000 tokens |
 | `local/gptoss` | 128K tokens | 32,000 tokens |
 | `local/ornith122` | 64K tokens | 16,384 tokens |
-| `local/inkling` | 32K tokens | 8,192 tokens |
 | `local/strata-inkling` | 64K tokens | 16,384 tokens |
 | `local/strata-flashnext` | 128K tokens | 32,000 tokens |
 | `local/strata-hy4` | 128K tokens | 32,000 tokens |

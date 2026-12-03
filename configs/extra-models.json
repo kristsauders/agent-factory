@@ -14,9 +14,5 @@
   "ornith35-q6": [
     "ornith-ai/Ornith-1.5-35B-A3B-GGUF",
     "Ornith-1.5-35B-Q6_K.gguf"
-  ],
-  "inkling-mini-q8": [
-    "unsloth/Inkling-2-Mini-GGUF",
-    "Inkling-2-Mini-UD-Q8_K_XL.gguf"
   ]
 }

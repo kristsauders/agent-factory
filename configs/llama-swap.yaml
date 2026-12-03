@@ -88,25 +88,6 @@ models:
         "${MODEL_ID}:xhigh":  { chat_template_kwargs: { reasoning_effort: xhigh } }
     capabilities: { tools: true, context: 32768 }
 
-  # Independent reviewer from a different family: Meta Muse Glimmer 30B + DFlash drafter, 3090 only, 128K. ~57-68 tok/s.
-  "reviewer":
-    name: "Muse Glimmer 30B Q4_K_M · 128K · spare (was reviewer)"
-    cmd: |
-      ${server} -m ${models}/Muse-Glimmer-30B-GGUF/Muse-Glimmer-30B-KQuant-17GB-Q4_K_M.gguf
-      -md ${models}/Muse-Glimmer-30B-GGUF/dflash-Muse-Glimmer-30B-Q4_K_M.gguf -ngld 99
-      --spec-type draft-dflash --spec-draft-n-max 4 --spec-draft-device CUDA0
-      -c 131072 --device CUDA0 --temp 1.0 --top-p 0.95 --top-k 64
-      --chat-template-kwargs '{"reasoning_strength":"xhigh"}' ${think32}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters:
-      setParamsByID:
-        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_strength: low } }
-        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_strength: medium } }
-        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_strength: high } }
-        "${MODEL_ID}:xhigh":  { chat_template_kwargs: { reasoning_strength: xhigh } }
-    capabilities: { tools: true, context: 131072 }
-
   # Small helper on the 2070 SUPER only: exploration, summaries, titles. Qwen3.5-9B, non-thinking, 64K. ~56 tok/s.
   "helper":
     name: "Qwen3.5-9B Q4_K_XL · 64K · helper (2070S)"
@@ -144,34 +125,12 @@ models:
     filters: *qwen_effort
     capabilities: { tools: true, context: 131072 }
 
-  # Thinking Machines Inkling 2 Mini UD-Q8_K_XL (looped MoE, 26B / ~3.4B active), all on GPU, 32K.
-  # Nov 23: llama.cpp's looped support is new and slow here (12K prompt: 284 pp/s, 15 tok/s vs Ornith-35B 2164 / 104).
-  # Its compute buffer grows with context: 128K needs ~11 GB extra on the 3090, and --fit spills experts to CPU (4-8 tok/s).
-  # Needs llama.cpp >= b12651 for the looped architecture; `current` is b12948 since Dec 3.
-  # Dec 3: b12948 runs out of VRAM with -ngl 99 -ts 72,28 at warmup, so the placement is left to llama.cpp's fit.
-  "inkling":
-    name: "Inkling 2 Mini Q8_K_XL · 32K · candidate (slow on llama.cpp b12651)"
-    cmd: |
-      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
-      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
-      -m ${models}/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q8_K_XL.gguf
-      -c 32768 --device CUDA0,CUDA1 -ub 256 ${kv8}
-      --temp 1.0 --chat-template-kwargs '{"reasoning_effort":"high"}' ${think8}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters:
-      setParamsByID:
-        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_effort: low } }
-        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
-        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
-    capabilities: { tools: true, context: 32768 }
-
   # Strata engine (github.com/Niko1221/Strata), installed Nov 27 beside llama.cpp. Benchmarked Nov 28 (bench/SCORECARD.md).
   # Strata's own CLI is ~/.local/bin/strata; settings come from its saved launch profile (strata launch --preset inkling).
-  # RTX 3090 only (2070S off). Smoke test: ~71 tok/s plain decode vs ~15 for "inkling" above. Effort: Strata's default
+  # RTX 3090 only (2070S off). Smoke test: ~71 tok/s plain decode vs ~15 on llama.cpp (removed Dec 3). Effort: Strata's default
   # is low; ":medium" / ":high" / ":xhigh" set it per request.
   "strata-inkling":
-    name: "Inkling 2 Mini SQ-20 on Strata · 64K · 3090 only · council member"
+    name: "Inkling 2 Mini SQ-20 on Strata · 64K · 3090 only · council member / per-bead reviewer"
     cmd: ${env.HOME}/.local/bin/strata serve --profile launch-inkling --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
     checkEndpoint: /v1/models
     ttl: ${idle}
@@ -206,7 +165,7 @@ models:
   # Downloaded Nov 27 with `strata install --no-start`, so it uses setup's run config, not a launch profile.
   # Nov 28 evals: perfect on all three hard tasks but slow (~11 tok/s): the `architect` (planning, second opinion).
   "strata-hy4":
-    name: "Tencent Hy4-Flash SQ-64 on Strata · 128K · 3090 + RAM + SSD · architect / reviewer"
+    name: "Tencent Hy4-Flash SQ-64 on Strata · 128K · 3090 + RAM + SSD · architect"
     cmd: >-
       ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-hy4-flash-sq-64.json
       --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
@@ -230,17 +189,15 @@ routing:
         # coder, coder-long and planner use both GPUs, so they always run alone. The Strata models use only the 3090,
         # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(coder-solo | reviewer | strata-flashnext | strata-inkling | strata-hy4) & helper"
+          with_helper: "(coder-solo | strata-flashnext | strata-inkling | strata-hy4) & helper"
           coder_alone: "coder"
           long_alone: "coder-long"
           planner_alone: "planner"
           bolt_alone: "bolt"
           ornith35_alone: "ornith35"
-          inkling_alone: "inkling"
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
         evict_costs:
           helper: 1
           coder: 3
-          reviewer: 2

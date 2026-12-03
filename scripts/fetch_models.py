@@ -12,8 +12,6 @@ MODELS = {
     "qwen-q6":       ("unsloth/Qwen3.8-27B-GGUF", "Qwen3.8-27B-UD-Q6_K.gguf"),
     "qwen-q4xl":     ("unsloth/Qwen3.8-27B-GGUF", "Qwen3.8-27B-UD-Q4_K_XL.gguf"),
     "qwen-q8":       ("unsloth/Qwen3.8-27B-GGUF", "Qwen3.8-27B-Q8_0.gguf"),
-    "muse-q4":       ("meta-models/Muse-Glimmer-30B-GGUF", "Muse-Glimmer-30B-KQuant-17GB-Q4_K_M.gguf"),
-    "muse-dflash":   ("meta-models/Muse-Glimmer-30B-GGUF", "dflash-Muse-Glimmer-30B-Q4_K_M.gguf"),
 }
 EXTRA = os.path.expanduser("~/factory/configs/extra-models.json")  # optional {"name": ["repo", "file"]}
 if os.path.exists(EXTRA):
