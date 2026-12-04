@@ -489,3 +489,9 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   "Mitchell Charbonneau 2015 cubic" doesn't exist; replaced with Ballesteros (2012) B-V -> T plus Tanner Helland (2012)
   T -> RGB, with property tests instead of remembered coefficients. final-review now blocked by all 12 other beads
   (the host oracle tests weren't upstream of it).
+- 21:05 N64P-10 setup plan approved (nothing to install). Coding starts.
+- 22:19 N64P-10 bead 2 (B-V tint) done after 70 min. Inkling APPROVE with 3 lows; the agent fixed the grey clamp
+  (3528609). The agent asked (question tool, 21:57) whether to fix the red test_spec_records.py (record-spec didn't
+  register N64P-10, same gap as N64P-13); the question was dismissed after LoopTroop's 5-min window, and the agent fixed
+  it itself (363a138). Template fixed: record-spec now registers the ticket in tests/test_spec_records.py.
+  Note: Inkling said its make/pytest calls were denied by bash permissions, so it reviewed by reading only.
