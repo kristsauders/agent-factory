@@ -495,3 +495,6 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   register N64P-10, same gap as N64P-13); the question was dismissed after LoopTroop's 5-min window, and the agent fixed
   it itself (363a138). Template fixed: record-spec now registers the ticket in tests/test_spec_records.py.
   Note: Inkling said its make/pytest calls were denied by bash permissions, so it reviewed by reading only.
+- 03:29 N64P-10 README bead (11/14) failed attempt 1 (qualitative: stale quoted numbers, no completion marker); retry #2.
+  Measured: at rest 1748 lit / 218 blue-white / 415 orange-red; at-rest-after-pan 640,705..661,947 ticks (< 781,250);
+  moving with lines 1,744,491..1,795,606 (pre-existing over-budget ~1.66M, now ~+5%; PRD leaves the moving overrun alone).
