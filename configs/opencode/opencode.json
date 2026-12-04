@@ -313,7 +313,10 @@
       "mode": "primary",
       "model": "local/strata-flashnext",
       "variant": "low",
-      "description": "Everyday use (web lookups, small edits, machine tweaks): same Flash-Next weights as build, low reasoning effort for faster turns."
+      "description": "Everyday use (web lookups, small edits, machine tweaks): same Flash-Next weights as build, low reasoning effort for faster turns.",
+      "permission": {
+        "websearch": "allow"
+      }
     }
   },
   "instructions": [
