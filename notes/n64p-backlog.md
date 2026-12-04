@@ -88,3 +88,18 @@ Changes, all drafted in LoopTroop:
 - N64P-11 Horizon and compass markers: horizon line, ground fill, N/NE/E... labels, az/alt readout.
 - N64P-12 Zoom: fixed FOV steps from 90 to ~10 deg; everything follows the FOV.
 Proposed order: N64P-5 → N64P-10 → N64P-11 → N64P-6 → N64P-7 → N64P-8 (time controls) → N64P-12.
+
+## 2026-12-04 — ROM currency check (operator, after the N64P-10 merge)
+Latest ROM: out/n64-planetarium-N64P-10.z64 (376,832 bytes, md5 8f674dbf88362bd14556604ad5840747).
+Rebuilt it from main 6dd3e75 in the container (make clean, make rom): byte-identical, so the ROM on the
+EverDrive matches the newest merged code (N64P-13 docs/tests + N64P-10 stars). make smoke PASS: 1748 lit,
+218 blue-white, 415 orange-red, max luma 241. main == origin/main; nothing newer exists (N64P-6/7/8/11/12 are DRAFT).
+
+Open item for the next ticket that touches the gates: make test does NOT pass from a clean checkout of main.
+1 failed, 1399 passed, 11 skipped — tests/test_spec_records.py::test_spec_copies_are_identical_to_the_ticket_artifacts_while_present
+asserts `checked` > 0, but .ticket/prd.yaml and .ticket/interview.yaml only exist inside LoopTroop ticket worktrees,
+so a plain checkout of main (or a fresh clone) fails. It passes inside .looptroop/worktrees/N64P-10 (34 passed).
+The assert has been in the file since N64P-4 (c321531); every merged ticket has only ever run it in its own worktree.
+It contradicts the "make test ... from a clean checkout" acceptance line in the N64P-3/4/5 PRDs. Fix should keep the
+intent: byte-compare when .ticket/ is present, otherwise rely on the recorded-digest gate (skip, not vacuous pass).
+ROM bytes are unaffected: this is a host-test gate defect only.
