@@ -79,3 +79,8 @@ the second card gets ~3.9 GB/s, a quarter of the first.
   thinking text; not separated). The cold first read (~100 tok/s) is slower than the 529 tok/s probe of Nov 28,
   probably first-request warm-up after load; check on the review ticket.
 - Draft review ticket N64P-13 "Code review: render layer (hy4 review test)" created, not started.
+
+## Dec 3 result: N64P-13 render-layer review (first run with the cache fixes)
+- One reviewer-hy4 call over src/render/ (~700 lines) + rom/main.c + 3 specs: **53 min**, versus 1-2 h per scoped
+  call (N64P-3) and repeated 3 h timeouts (N64P-5) before. Verdict returned; 1 medium (real, test registry), 0 render
+  findings, 1 borderline spec contradiction considered and dropped.

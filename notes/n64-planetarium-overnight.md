@@ -461,3 +461,10 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - 17:38 N64P-13 interview approved.
 - 17:50 N64P-13 PRD approved as drafted (one hy4 call, 2 h cap, fixes only for confirmed plain defects).
 - 18:05 N64P-13 beads approved (6): record-spec, invoke-reviewer-hy4 (edited: writes docs/reviews/N64P-13-reviewer-raw.md with timestamps and commits it, since the next bead is a new session), write-review-record, fix-projection-defects, fix-segment-defects, verify-gates.
+- 18:06 N64P-13 setup plan approved (nothing to install). Coding starts.
+- **19:08 N64P-13 hy4 review done: ~53 min** (subagent 18:14:48 → 19:08:12; hy4 load 70 s). About 93 tool calls, a step
+  every ~30 s (prompt cache working). Read all of starfield.c/.h, rom/main.c (11 reads), the 3 specs, ran make test 3x.
+  Verdict REQUEST_CHANGES, 1 medium: tests/test_spec_records.py RECORDED_TICKETS lacks N64P-13, so make test fails
+  after record-spec (real; record-spec's own check missed it). No render-layer defect found. It considered and dropped
+  the STARS_LINE_B 96 vs "each component 33..95" contradiction in N64P-5's PRD (my Dec 2 correction; the spec states
+  both), judging it not a functional defect. No planted bugs, so this measures speed, not catch rate.
