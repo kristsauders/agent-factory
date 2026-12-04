@@ -473,3 +473,8 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   the ticket diff, reply committed to docs/reviews/<ID>-final-review.md, no code changes) and `review-fixes` (fixes
   confirmed high/medium from that file). Split so a bead retry can't discard the review or the fixes. Inkling per-bead
   review stays. To do at N64P-13 done: `python3 configs/looptroop-templates/apply_lean.py`, then start N64P-10.
+- **19:58 N64P-13 merged** (PR 7, b4313eb). Docs + tests only: review record (hy4 wall time 56 min by the agent's own
+  clock), spec records, test_spec_records.py fix for the one confirmed finding. make test/rom/smoke all pass. 0 open.
+- **20:00 hy4 final review re-enabled:** apply_lean.py applied live (PROM20 etc. now mandate record-spec,
+  final-review, review-fixes). Inkling per-bead review unchanged.
+- **20:00 N64P-10 (round, coloured stars) started.** Watcher `ltwatch-n64p10` (ltwatch.py now kept in scripts/).
