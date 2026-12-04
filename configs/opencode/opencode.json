@@ -308,6 +308,12 @@
     },
     "summary": {
       "model": "local/helper"
+    },
+    "quick": {
+      "mode": "primary",
+      "model": "local/strata-flashnext",
+      "variant": "low",
+      "description": "Everyday use (web lookups, small edits, machine tweaks): same Flash-Next weights as build, low reasoning effort for faster turns."
     }
   },
   "instructions": [
