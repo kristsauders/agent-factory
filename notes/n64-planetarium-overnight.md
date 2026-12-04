@@ -506,3 +506,7 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   note (reject the M&C finding, keep Ballesteros+Helland, drop the M&C name from README) to the pending review-fixes bead
   in .ticket/beads/main/.beads/issues.jsonl (git-ignored LoopTroop state; backup in scratchpad). The API reflects it.
   Also appended the same note to the ticket description.
+- **06:05 N64P-10 merged** (PR 8, 6dd3e75). review-fixes rejected the M&C finding as instructed (README now cites only
+  sources the code quotes, with a test for that), fixed the luma-order accumulation (each record vs every fainter one).
+  ROM: out/n64-planetarium-N64P-10.z64; smoke PASS 1748 lit, 218 blue-white, 415 orange-red, max luma 241.
+  Waiting for the user's hardware test; no new ticket started.
