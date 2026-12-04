@@ -14,7 +14,8 @@ cfg = {
     "autoupdate": False, "share": "disabled", "enabled_providers": ["local"],
     "provider": {"local": local},
     "agent": src.get("agent", {}),
-    "instructions": [f"{H}/factory/configs/opencode-host/AGENTS.md", f"{H}/factory/configs/opencode/AGENTS.md"],
+    # the sandboxed implementer's AGENTS.md is deliberately not injected here: host sessions read it on demand
+    "instructions": [f"{H}/factory/configs/opencode-host/AGENTS.md", f"{H}/.local/share/private-notes/INDEX.md"],
     "permission": {
         "edit": "allow", "read": "allow", "external_directory": "allow", "webfetch": "ask", "websearch": "deny",
         "bash": {"*": "allow",
