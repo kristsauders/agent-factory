@@ -19,7 +19,7 @@ instructions:
 - 'Gap Triggering: Use `status: gaps` only when at least one real unresolved gap remains. Use concrete `gaps` entries to trigger another refinement pass. Do not flag stylistic preferences or minor wording differences as gaps.'
 - Do not output a rewritten Beads blueprint, beads patch, or any extra keys.
 - 'Final Self-Check: before responding, verify that you are returning only the artifact, using the exact required top-level shape, with no prose, no markdown fences, no commentary, and no extra wrapper keys.'
-- '[lean] The `record-spec` bead is mandated by operator policy: never report it as a gap or unmapped work, and never remove it. A missing review bead is not a gap (reviews happen inside each bead).'
+- '[lean] The `record-spec`, `final-review` and `review-fixes` beads are mandated by operator policy: never report them as gaps or unmapped work, and never remove them.'
 outputFormat: 'YAML with exactly these top-level keys: `status`, `gaps`, `follow_up_questions`. `status` must be `clean` or `gaps`. `gaps` must be a YAML list of double-quoted strings. Quote every `gaps` item even when it contains code identifiers, file paths, flags, backticks, or punctuation. `follow_up_questions` must be a YAML list (empty when status is `clean`). For beads coverage, `follow_up_questions` must always be `[]`.'
 contextInputs:
 - prd
