@@ -478,3 +478,14 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
 - **20:00 hy4 final review re-enabled:** apply_lean.py applied live (PROM20 etc. now mandate record-spec,
   final-review, review-fixes). Inkling per-bead review unchanged.
 - **20:00 N64P-10 (round, coloured stars) started.** Watcher `ltwatch-n64p10` (ltwatch.py now kept in scripts/).
+- 20:15 N64P-10 interview answered: frame gates 781250/1562500 stay hard (cheapest round shape, record ticks); add a
+  modest hue check to check_screenshot.py (min blue-white and orange-red pixel counts at ~half of measured); ordering on
+  Rec.601 luma: tint keeps luma at the grey level, clamp at 255, luma non-decreasing with brightness, size never shrinks;
+  keep lines/toggle/overlay; README records mapping + source, boost, disc sizes, ticks, hue counts; CRT-visible tint.
+  (answer-batch takes one batch at a time: Q01+Q02, then Q03, then the final free-form Q04.)
+- 20:20 N64P-10 interview approved.
+- 20:23 N64P-10 PRD approved as drafted (stacked-fill discs by default, tint precomputed at startup, luma-preserving, gates hard).
+- 21:00 N64P-10 beads approved (14, ending final-review + review-fixes). Corrections: the drafted colour source
+  "Mitchell Charbonneau 2015 cubic" doesn't exist; replaced with Ballesteros (2012) B-V -> T plus Tanner Helland (2012)
+  T -> RGB, with property tests instead of remembered coefficients. final-review now blocked by all 12 other beads
+  (the host oracle tests weren't upstream of it).
