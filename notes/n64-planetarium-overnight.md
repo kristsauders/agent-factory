@@ -468,3 +468,8 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   after record-spec (real; record-spec's own check missed it). No render-layer defect found. It considered and dropped
   the STARS_LINE_B 96 vs "each component 33..95" contradiction in N64P-5's PRD (my Dec 2 correction; the spec states
   both), judging it not a functional defect. No planted bugs, so this measures speed, not catch rate.
+- **19:15 User: hy4 is fast enough now; re-add it as the final reviewer once N64P-13 is done, then start N64P-10.**
+  Prepared (committed, not yet applied to the live prompts): mandatory beads `final-review` (one reviewer-hy4 call over
+  the ticket diff, reply committed to docs/reviews/<ID>-final-review.md, no code changes) and `review-fixes` (fixes
+  confirmed high/medium from that file). Split so a bead retry can't discard the review or the fixes. Inkling per-bead
+  review stays. To do at N64P-13 done: `python3 configs/looptroop-templates/apply_lean.py`, then start N64P-10.
