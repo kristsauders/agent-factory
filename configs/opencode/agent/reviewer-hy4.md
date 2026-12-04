@@ -13,6 +13,9 @@ permission:
     "git status*": allow
     "ls*": allow
     "cat *": allow
+    "tail *": allow
+    "head *": allow
+    "wc *": allow
     "rg *": allow
     "grep *": allow
     "find *": allow
