@@ -20,3 +20,8 @@ Raw prompt of real C++ source, 256 generated tokens, no prompt cache. VRAM = MiB
 | 2026-11-19 19:02 | bolt-128k-split-lilicorr | ✅ | 8.4 | 19663 + 5752 | 19775 + 5784 | 8K: 166.4 / 45.3 (0.7); 8K: 1106.6 / 73.7 (0.54); 100K: 986.0 / 82.5 (0.73) |
 | 2026-11-19 19:03 | bolt-64k-3090-nodraft | ✅ | 4.8 | 21616 + 0 | 21680 + 0 | 8K: 1173.7 / 62.8; 8K: 1200.4 / 62.6; 60K: 1116.5 / 58.3 |
 | 2026-11-19 19:10 | mistral4-q3-64k-fit | ✅ | 87.1 | 21840 + 6700 | 21865 + 6724 | 8K: 140.2 / 20.7; 8K: 183.8 / 20.5; 30K: 164.9 / 20.5 |
+
+## 2026-12-04 qwen4-35b-a3b UD-IQ4_XS trial (llama-bench b12992, not bench.py)
+
+llama-bench flags: CUDA0 only, -ngl 99 -fa on, q8_0 KV, -lm mmap -lzm on, engram (-ot per_layer_token_embd=CPU) mmap'd from SSD. No draft (llama-bench can't do MTP; the llama-swap entry runs draft-mtp n-max 2). t/s:
+pp2048 2000±19 / tg256 94.5±0.2 (r=2); pp512 2700-2823 / tg128 ~99 (32K/64K/128K ctx runs); pp8192+tg512 895; pp65536+tg256 1962; pp131072+tg128 2013 (128K fits on the 3090 alone, q8_0 KV; full file pair 29.8 GiB, engram off-VRAM). Smoke test via llama-swap: qwen4:low thinking + answer, 28 s incl. load. Model: unsloth/Qwen4-35B-A3B-GGUF UD-IQ4_XS (20.5 + 11.5 GB shards) in models/Qwen4-35B-A3B-GGUF/. Needs llama.cpp >= b12969 (#33626); entry points at bin/llama.cpp/llama-b12992 directly, 'current' still b12948.

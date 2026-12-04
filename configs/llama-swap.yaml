@@ -188,6 +188,24 @@ models:
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 131072 }
 
+  # Qwen4-35B-A3B (first open-weight Qwen4, Dec 4): 35B MoE / 3.8B active; the 11.5 GB Engram (PLE n-gram table)
+  # is mmap'd from SSD on CPU; the MTP drafter is inside the GGUF. Needs llama.cpp b12969+ (#33626) for the qwen4
+  # pre-tokenizer, so this entry uses llama-b12992 directly; 'current' stays b12948 until the older models are re-run.
+  # Dec 4 llama-bench (UD-IQ4_XS, CUDA0 only, engram on CPU): pp2048 2000 t/s, tg256 94.5 t/s; pp131072+tg128 runs
+  # (2013 t/s combined): 128K fits on the 3090 alone with q8_0 KV. See BENCHMARKS.md.
+  "qwen4":
+    name: "Qwen4-35B-A3B IQ4_XS · 128K · 3090 + SSD engram · Qwen4 trial"
+    cmd: >-
+      ${env.HOME}/factory/bin/llama.cpp/llama-b12992/llama-server
+      --host 127.0.0.1 --port ${PORT} -np 1 -fa on -ngl 99 --jinja --metrics --no-webui
+      -m ${models}/Qwen4-35B-A3B-GGUF/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+      -c 131072 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
+      --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b12992"]
+    ttl: ${idle}
+    filters: *qwen_effort
+    capabilities: { tools: true, context: 131072 }
+
 routing:
   router:
     use: matrix
@@ -197,7 +215,7 @@ routing:
         # coder, coder-long and planner use both GPUs, so they always run alone. The Strata models use only the 3090,
         # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(coder-solo | strata-flashnext | strata-inkling | strata-hy4) & helper"
+          with_helper: "(coder-solo | strata-flashnext | strata-inkling | strata-hy4 | qwen4) & helper"
           coder_alone: "coder"
           long_alone: "coder-long"
           planner_alone: "planner"
