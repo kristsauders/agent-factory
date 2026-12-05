@@ -11,7 +11,7 @@ import http.server, os, re, subprocess, sys
 
 PORT = 8099
 LT_LINK = os.path.expanduser("~/factory/scripts/lt-link")
-PUBLIC = "https://192.168.202.132:8443/"
+PUBLIC = "https://192.168.202.132:8443/"  # this machine's LAN address; change with configs/Caddyfile when reusing
 URL_RE = re.compile(re.escape(PUBLIC) + r"#bootstrap=[A-Za-z0-9_-]+")
 
 
