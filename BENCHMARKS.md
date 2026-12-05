@@ -131,6 +131,17 @@ measured end to end). Re-sent prompt: 3.28 s → 0.62 s, 7618 tokens cached. Too
 Strata clamps effort to no_think | high | max). Steady state while loaded: 22.7 GB on the 3090, 31-32 GB RAM used,
 31 GB available; llama-swap restarted afterwards, so nothing Qwen4-related is loaded now.
 
+### 20:40 OpenCode wiring
+
+`strata-qwen4` (256K) and `qwen4` (128K) added to `configs/opencode/opencode.json`; `sync_model_limits.py`
+regenerated the AGENTS.md limits table; `gen_host_opencode.py` regenerated `~/.config/opencode/opencode.json`.
+Sandbox: `docker restart factory-agents` -> `opencode models` inside the container lists both. Host: a throwaway
+archived session on the already-running desktop-app server (`opencode-cli run --archived -m local/strata-qwen4`)
+answered correctly — the live :4098 service serves the new model without restarting anything. Note the :4098 listener
+is the desktop app's own `opencode-cli serve --service`, not `opencode-v2.service` (that unit's script idles while the
+port is taken), so a unit restart would not have changed anything. Selectable in the model picker only; no agent or
+LoopTroop seat points at Qwen4 yet, and loading it evicts flashnext/hy4.
+
 Left for later, not done: `LimitMEMLOCK` is 7.84 GiB in the `llama-swap` user unit while the Engram table wants
 10.7 GiB locked (Strata measured up to 6 % faster decode when it is locked, #4671); raising it is a system-level
 change, so it needs the user's call and password. Vision (`mmproj-BF16.gguf`) also untested here.
