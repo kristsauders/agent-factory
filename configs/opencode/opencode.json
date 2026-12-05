@@ -286,6 +286,54 @@
             }
           },
           "id": "strata-flashnext"
+        },
+        "strata-qwen4": {
+          "name": "strata-qwen4 · Qwen4-35B-A3B MoE 35B/A3B UD-IQ4_XS on Strata q4-lite · 256K (3090 + RAM) · Qwen4 route",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          },
+          "variants": {
+            "low": {
+              "reasoning_effort": "low"
+            },
+            "medium": {
+              "reasoning_effort": "medium"
+            },
+            "high": {
+              "reasoning_effort": "high"
+            },
+            "xhigh": {
+              "reasoning_effort": "xhigh"
+            }
+          }
+        },
+        "qwen4": {
+          "name": "qwen4 · Qwen4-35B-A3B UD-IQ4_XS on llama.cpp b12992 · 128K (3090 + SSD engram) · fallback route",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
+          "variants": {
+            "low": {
+              "reasoning_effort": "low"
+            },
+            "medium": {
+              "reasoning_effort": "medium"
+            },
+            "high": {
+              "reasoning_effort": "high"
+            },
+            "xhigh": {
+              "reasoning_effort": "xhigh"
+            }
+          }
         }
       }
     }
