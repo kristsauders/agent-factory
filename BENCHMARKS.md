@@ -145,3 +145,13 @@ LoopTroop seat points at Qwen4 yet, and loading it evicts flashnext/hy4.
 Left for later, not done: `LimitMEMLOCK` is 7.84 GiB in the `llama-swap` user unit while the Engram table wants
 10.7 GiB locked (Strata measured up to 6 % faster decode when it is locked, #4671); raising it is a system-level
 change, so it needs the user's call and password. Vision (`mmproj-BF16.gguf`) also untested here.
+
+### strata-qwen4 pictures on (Dec 5)
+Strata 0.2.28 (Control 0.1.75.0; engines unchanged) reads pictures with the UD GGUF builds. Picture file
+Qwen4-35B-A3B-Vision.strata (0.89 GB, checksum-verified) converted with Strata's tools/qwen4_vision_strata_to_gguf.py to
+`models/Qwen4-35B-A3B-GGUF/vision/mmproj-Qwen4-35B-A3B-Vision.gguf`; run config
+`~/.local/share/strata/install/strata-qwen4-35b-a3b-ud-iq4_xs.json` gained a `vision` section (GPU reader, CPU fallback,
+max_tokens 1024) and a bare `--vision` (backup: state/strata-qwen4-runconfig.bak-2026-12-05.json).
+GPU reader on demand: starts with the first picture (warm-up 0.6 s, ~1.3 GB VRAM taken from the expert cache), a warm
+picture answers in 0.7 s, and it stops after ~2 min idle, giving the memory back. Test: red/blue PNG read correctly
+via llama-swap and via OpenCode (`-f`). OpenCode marks strata-qwen4 as image input (attachment + modalities).

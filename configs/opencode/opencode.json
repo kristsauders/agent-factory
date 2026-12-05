@@ -288,7 +288,7 @@
           "id": "strata-flashnext"
         },
         "strata-qwen4": {
-          "name": "strata-qwen4 · Qwen4-35B-A3B MoE 35B/A3B UD-IQ4_XS on Strata q4-lite · 256K (3090 + RAM) · Qwen4 route",
+          "name": "strata-qwen4 \u00b7 Qwen4-35B-A3B MoE 35B/A3B UD-IQ4_XS on Strata q4-lite \u00b7 256K (3090 + RAM) \u00b7 Qwen4 route",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -309,10 +309,20 @@
             "xhigh": {
               "reasoning_effort": "xhigh"
             }
+          },
+          "attachment": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
           }
         },
         "qwen4": {
-          "name": "qwen4 · Qwen4-35B-A3B UD-IQ4_XS on llama.cpp b12992 · 128K (3090 + SSD engram) · fallback route",
+          "name": "qwen4 \u00b7 Qwen4-35B-A3B UD-IQ4_XS on llama.cpp b12992 \u00b7 128K (3090 + SSD engram) \u00b7 fallback route",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
