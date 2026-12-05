@@ -1,9 +1,9 @@
 {
-  "mainImplementer": "local/strata-flashnext",
+  "mainImplementer": "local/strata-qwen4",
   "mainImplementerVariant": "",
-  "councilMembers": "[\"local/strata-flashnext\", \"local/strata-inkling\", \"local/ornith35\"]",
+  "councilMembers": "[\"local/strata-qwen4\", \"local/strata-flashnext\", \"local/strata-inkling\", \"local/ornith35\"]",
   "councilMemberVariants": "{}",
-  "chatModel": "local/strata-flashnext",
+  "chatModel": "local/strata-qwen4",
   "chatModelVariant": "low",
   "minCouncilQuorum": 2,
   "perIterationTimeout": 3600000,
