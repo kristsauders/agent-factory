@@ -188,23 +188,54 @@ models:
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 131072 }
 
-  # Qwen4-35B-A3B (first open-weight Qwen4, Dec 4): 35B MoE / 3.8B active; the 11.5 GB Engram (PLE n-gram table)
-  # is mmap'd from SSD on CPU; the MTP drafter is inside the GGUF. Needs llama.cpp b12969+ (#33626) for the qwen4
-  # pre-tokenizer, so this entry uses llama-b12992 directly; 'current' stays b12948 until the older models are re-run.
-  # Dec 4 llama-bench (UD-IQ4_XS, CUDA0 only, engram on CPU): pp2048 2000 t/s, tg256 94.5 t/s; pp131072+tg128 runs
-  # (2013 t/s combined): 128K fits on the 3090 alone with q8_0 KV. See BENCHMARKS.md.
+  # Qwen4-35B-A3B (first open-weight Qwen4, Dec 4) on llama.cpp: 35B MoE / 3.8B active; the 11.5 GB Engram
+  # (PLE n-gram table) is mmap'd from SSD on CPU; the MTP drafter is inside the GGUF. Needs llama.cpp b12969+
+  # (#33626) for the qwen4 pre-tokenizer, so this entry uses llama-b12992 directly; 'current' stays b12948 until
+  # the older models are re-run. Kept as the llama.cpp fallback: 'strata-qwen4' below is the same model, faster,
+  # and it holds 256K where llama.cpp cannot (fit abort at 262144).
+  # Dec 4 measurements (see BENCHMARKS.md): on the 3090 alone, 128K + q8_0 KV + MTP only fits with a smaller
+  # compute buffer (-ub 256; the default 512 OOMs): 1800 t/s prompt, 127.6 t/s generation, 23.7 GB peak.
+  # Both cards (-ts 3,1) give 2208 / 115.6 but take the 2070 SUPER away from 'helper', so the 3090-only config wins.
+  # --moe-cache-mib does nothing while every expert is on the GPU (llama.cpp disables it) and is slower when
+  # experts move to RAM (-ncmoe 20: 1117 t/s prompt), so it stays off here.
   "qwen4":
     name: "Qwen4-35B-A3B IQ4_XS · 128K · 3090 + SSD engram · Qwen4 trial"
     cmd: >-
       ${env.HOME}/factory/bin/llama.cpp/llama-b12992/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on -ngl 99 --jinja --metrics --no-webui
       -m ${models}/Qwen4-35B-A3B-GGUF/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
-      -c 131072 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
+      -c 131072 -ub 256 --device CUDA0 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
       --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b12992"]
     ttl: ${idle}
     filters: *qwen_effort
     capabilities: { tools: true, context: 131072 }
+
+  # The same Unsloth UD-IQ4_XS GGUFs on Strata's own engine (strata 0.2.27, engine strata-q4-lite 0.1.74),
+  # installed from the files on disk: strata install --family qwen4-35b-a3b --model UD-IQ4_XS --gguf-dir ... --no-start.
+  # Strata builds its own 19.9 GB 'trunk40' view next to the shards, keeps the 10.7 GiB Engram table in RAM, caches
+  # all 10240 experts on the 3090 (16.25 GiB) and adds a 928 MiB MTP drafter built from the BF16 mtp.* tensors.
+  # Faster and roomier than the llama.cpp route (BENCHMARKS.md, Dec 4): 2750-3000 t/s prompt, 190-220 t/s generation,
+  # 22.7 GB VRAM, ~31 GB RAM, and 256K fits (-c 262144) where llama.cpp aborts the fit. Load 44 s cold / 18 s warm.
+  # Run config installed by setup, edited to --max-context 262144 (backup of the 131072 version in
+  # /tmp/opencode/strata-backup-20261204/). Thinking on, effort high, vision off: NVIDIA vision for Qwen4 is
+  # untested in 0.2.27 and crashed on UD packages (#7905). Like the other Strata entries, reasoning_effort is
+  # clamped to no_think | high | max, so :low/:medium/:high all land on "high".
+  "strata-qwen4":
+    name: "Qwen4-35B-A3B UD-IQ4_XS on Strata q4-lite · 256K · 3090 + RAM engram · Qwen4 route"
+    cmd: >-
+      ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-qwen4-35b-a3b-ud-iq4_xs.json
+      --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    checkEndpoint: /v1/models
+    ttl: ${idle}
+    filters:
+      setParams: { reasoning_budget_tokens: 20000 }
+      setParamsByID:
+        "${MODEL_ID}:low":    { reasoning_effort: low }
+        "${MODEL_ID}:medium": { reasoning_effort: medium }
+        "${MODEL_ID}:high":   { reasoning_effort: high }
+        "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
+    capabilities: { tools: true, context: 262144 }
 
 routing:
   router:
@@ -215,7 +246,7 @@ routing:
         # coder, coder-long and planner use both GPUs, so they always run alone. The Strata models use only the 3090,
         # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(coder-solo | strata-flashnext | strata-inkling | strata-hy4 | qwen4) & helper"
+          with_helper: "(coder-solo | strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4) & helper"
           coder_alone: "coder"
           long_alone: "coder-long"
           planner_alone: "planner"
@@ -224,6 +255,7 @@ routing:
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
+          strata_qwen4_alone: "strata-qwen4"
         evict_costs:
           helper: 1
           coder: 3

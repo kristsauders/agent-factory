@@ -25,3 +25,112 @@ Raw prompt of real C++ source, 256 generated tokens, no prompt cache. VRAM = MiB
 
 llama-bench flags: CUDA0 only, -ngl 99 -fa on, q8_0 KV, -lm mmap -lzm on, engram (-ot per_layer_token_embd=CPU) mmap'd from SSD. No draft (llama-bench can't do MTP; the llama-swap entry runs draft-mtp n-max 2). t/s:
 pp2048 2000±19 / tg256 94.5±0.2 (r=2); pp512 2700-2823 / tg128 ~99 (32K/64K/128K ctx runs); pp8192+tg512 895; pp65536+tg256 1962; pp131072+tg128 2013 (128K fits on the 3090 alone, q8_0 KV; full file pair 29.8 GiB, engram off-VRAM). Smoke test via llama-swap: qwen4:low thinking + answer, 28 s incl. load. Model: unsloth/Qwen4-35B-A3B-GGUF UD-IQ4_XS (20.5 + 11.5 GB shards) in models/Qwen4-35B-A3B-GGUF/. Needs llama.cpp >= b12969 (#33626); entry points at bin/llama.cpp/llama-b12992 directly, 'current' still b12948.
+
+## 2026-12-04 qwen4 llama-server config rounds (llama-b12992, rounds 1-5)
+
+Not bench.py: `llama-server` with the flags below, one fresh process per config, `llama-swap` stopped for each
+run, then `CUDA_DEVICE_ORDER=PCI_BUS_ID` + `LD_LIBRARY_PATH=bin/llama.cpp/llama-b12992`. Payload: ~4 k tokens of
+numbered filler lines + a "repeat the last two lines" question (renders as 7625 tokens), 128 generated, streamed;
+prompt t/s = prompt tokens / time-to-first-token, gen t/s = generated / (total − TTFT). Base flags: `-ngl 99 -fa on
+-jinja --metrics -np 1`, engram off-VRAM (`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU`).
+Scripts/logs: `/tmp/opencode/qwen4-moe{,2,3,4,5}.sh`, `q5.sh`, `qwen4-moe*.log`. MTP = `--spec-type draft-mtp
+--spec-draft-n-max 2`. VRAM = nvidia-smi peak MiB, CUDA0 then CUDA1.
+
+| ctx / config | prompt t/s | gen t/s | VRAM peak | verdict |
+|---|---|---|---|---|
+| 32K, auto device split (both cards), no MTP | – | 82.4 | 16.6 G + 4.5 G | baseline; auto split costs ~12 t/s vs CUDA0-only |
+| 32K, CUDA0 + MTP | 1595 | 128.1 | 21.7 G | |
+| 64K, CUDA0 + MTP, q8_0 KV | 2235 | 128.2 | 22.5 G | |
+| 128K, CUDA0, no MTP, q8_0 KV | 2375 | 84.4 | 22.5 G | generation collapses without the drafter |
+| 128K, CUDA0 + MTP, q8_0 KV, default `-ub 512` | – | – | – | `common_fit_params: … n_gpu_layers already set by user to 99, abort` (CUDA OOM) |
+| **128K, CUDA0 + MTP, q8_0 KV, `-ub 256`** | **1800** | **127.6** | **23.7 G** | **chosen: the only 128K + MTP config that fits one 3090** |
+| 112K, CUDA0 + MTP, q8_0, `-ub 256` | 2250 | 133.6 | 23.7 G | a little faster, less headroom |
+| 96K, CUDA0 + MTP, q8_0, `-ub 256` | 2246 | 131.1 | 23.3 G | |
+| 128K, both cards `-ts 3,1` + MTP | 2208 | 115.6 | 18.0 G + 6.7 G | works but takes the 2070 SUPER away from `helper` |
+| 128K, `-ncmoe 40` (40 MoE layers in RAM) | 370 | 31.9 | – | prefill collapses: unusable for agent prompts |
+| 128K, `-ncmoe 40 --moe-cache-mib 4096` | – | 37.4 | – | MoE cache recovers only ~6 t/s |
+| 128K, `-ncmoe 8192` (all experts in RAM) | – | 55.1 | – | + MTP: 64.5 |
+| 128K, `-ncmoe 20 --moe-cache-mib 4096` | 1117 | 108.8 | 20.0 G | the only decent RAM-offload point, still below the all-GPU config |
+| 128K, q4_0 KV (+ MTP) | – | 21.6 | 23.2 G | stable but decode collapses: unusable |
+| 262144 ctx, CUDA0 + MTP, q8_0, `-ub 256` | – | – | – | fit abort: KV does not fit the 3090 |
+
+`--moe-cache-mib` is inert while every expert is on the GPU ("no layer has all of its experts in host memory, MoE
+cache is disabled"), and slower than the all-GPU config once experts move to RAM — so it stays out of the entry.
+MTP acceptance 0.76-0.79, mean draft length ~2.5 (≈1.45× decode).
+
+## 2026-12-04 strata update + q4-lite install
+
+`strata update`: control 0.1.72 → **0.1.74.4**, engine 0.1.72 → **0.1.73** (linux-x86_64-cuda-cuda13), inkling2 shape
+engine 0.1.72 → 0.1.73, hy4 shape engine already current; `strata --version` = 0.2.27 (build 0.1.74.4). Old
+components kept (`strata components rollback`). Configs backed up in `/tmp/opencode/strata-backup-20261204/`.
+Update ran with `llama-swap` stopped (it refuses to swap an engine while a model serves), llama-swap restarted after.
+
+Install from the GGUFs already on disk (no model download; both shards checked against Strata's pinned SHA-256s):
+
+```
+strata install --family qwen4-35b-a3b --model UD-IQ4_XS \
+  --gguf-dir ~/factory/models/Qwen4-35B-A3B-GGUF/UD-IQ4_XS \
+  --context 131072 --kv int8 --vision no --no-start --yes
+```
+
+What it added: engine `strata-q4-lite` 0.1.74 (cuda13); `trunk40-UD-IQ4_XS.gguf` (19.9 GB trunk view) beside the
+shards + pack `Strata-data/packs/qwen4-35b-a3b-ud-iq4_xs` (disk 253 → 232 GB free); `expert-profile-40x256.bin`
+(10240 ranked pairs); MTP drafter `mtp-rt` (923 MiB) built by range-fetching the `mtp.*` tensors from
+`Qwen/Qwen4-35B-A3B` BF16 (~1.7 GB temp, removed); run config
+`~/.local/share/strata/install/strata-qwen4-35b-a3b-ud-iq4_xs.json` (3090 main, 2070 SUPER off, `--kv int8
+--kv-resident 32768 --prefill 4096 --vram-reserve-mib 512`, MTP auto → `--mtp … --spec 3 --spec-min-p 0.5`,
+thinking on, effort high, vision off). Run config later edited to `--max-context 262144` (131072 version backed up).
+Strata's own notes during install: "UD-IQ4_XS runs best with about 64 GB of RAM … this PC has 63 GB, so it may be
+slow"; "sm_86: the engine is built for it, not run with this model yet".
+
+Engine memory layout (from `strata-q4-base.log`): all 10240 experts cached on the GPU (16.25 GiB, loaded 0.93 GiB/s),
+Engram/PLE table 10.7 GiB in host RAM (only 7.8 GiB lockable — the llama-swap user unit has
+`LimitMEMLOCK=8415412224`; Strata measured the lock up to 6 % faster in decode, #4671), 1.5 GiB native projections +
+0.34 GiB Q8_0 hyper-connection projections, MTP draft layer 928 MiB, KV int8 with 32768 of the cells resident in
+VRAM and the rest in 1.29 GiB pinned RAM (93-99 % of block reads hit VRAM, 85 % at a 241 k-token prompt), verify
+window up to 12 tokens as a zero-doorbell CUDA graph, SSD conversation cache. 1.4-1.7 GiB VRAM free at 262K.
+
+## 2026-12-04 head-to-head: strata q4-lite vs llama.cpp b12992 (same payloads)
+
+`/tmp/opencode/q4-compare.py` (round 1) and `q4-round2.py` (round 2, `q4lib.py` harness): identical streamed
+requests, `reasoning_effort` off/high variants, TTFT → prompt t/s, decode t/s, VRAM + RAM sampled. Payloads render
+as 7625 tokens ("4k"), 26496 ("14k"); `big` = a 241406-token prompt. llama-swap stopped for every run.
+Round-1 rows ran back-to-back (warm file cache), round-2 rows started cold (44 s load) — the decode spread
+190-220 t/s is that warmth, not a config difference.
+
+| variant (131072 unless noted) | 7.6k prompt t/s / gen | 26.5k prompt t/s / gen | gen t/s thinking high | repeated-prompt cache | VRAM peak |
+|---|---|---|---|---|---|
+| strata q4-lite, MTP spec 3 | 3003 / 216.9 | 3014 / 219.8 | 202.1 / 204.1 | 8.83 s → 0.04 s, 26487/26492 reused | 22.54 G |
+| strata q4-lite, no MTP (`--spec 2`) | 2979 / 204.8 | 3005 / 219.0 | 189.5 / 178.4 | 8.93 s → 0.04 s | 21.57 G |
+| strata q4-lite, `--prefill 8192` | 2972 / 213.2 | 2972 / 231.0 | 201.8 / 197.3 | 9.10 s → 0.04 s | 22.54 G |
+| strata q4-lite, `--max-context 262144` | 2896 / 220.6 | 2937 / 225.1 | 175.4 / 160.2 | 10.11 s → 0.05 s | 22.72 G |
+| strata q4-lite 262K, cold start (round 2) | 2756 / 184.3 | 2782 / 190.5 | 192.2 / 169.4 | 9.29 s → 0.04 s | 22.75 G |
+| strata q4-lite 262K, `--spec 4` | 2780 / 211.8 | 2853 / 196.9 | 178.3 / 181.4 | 9.41 s → 0.04 s | 22.74 G |
+| llama.cpp b12992, chosen entry flags | 1643 / 121.4 | 1770 / 126.6 | 135.5 / 121.5 | 15.05 s → 0.07 s, 26488 cached | 23.25 G |
+| llama.cpp b12992, 262144 ctx | – | – | – | – | fit abort (same as above) |
+
+Big prompt (241406 tokens, 128 generated): strata 262K **2271 t/s prompt (TTFT 106.3 s), 176.1 t/s gen**, 22.7 GB
+VRAM, RAM 31-32 GB used / 30 GB available; `--spec 4` 2262 t/s, 158.9 t/s gen. llama.cpp cannot hold that context
+at all on one 3090 (131072 was already the ceiling; a 207478-token prompt returned HTTP 400 at 131072).
+
+Verdict: **Strata q4-lite is the Qwen4 route** — 1.6-1.8× llama.cpp on prompt **and** generation, ~0.5 GB less VRAM,
+256K where llama.cpp stops at 128K, and the same prompt-cache behaviour (a re-sent prompt replays in 0.04 s).
+MTP is worth ~+6-10 % (216.9 vs 204.8 t/s at 7.6k); `--spec 3` vs `--spec 4` is within noise, `--prefill 8192` no
+better than 4096. Vision stays off: NVIDIA vision for Qwen4 is untested in 0.2.27 and crashed on UD packages
+(#7905). Neither Qwen4 route coexists with `strata-flashnext`/`strata-hy4` on this box: each needs almost the whole
+3090 and ~30 GB of RAM, so the router has to evict.
+
+### 20:17 llama-swap entry check (`strata-qwen4`, via :9292, `/tmp/opencode/q4-swap-check.log`)
+
+YAML parses (12 models, every id used in `sets` exists); `strata-qwen4` and `qwen4` both listed in `/v1/models`.
+First request through the router: **43.5 s** (cold load, weights + pack + expert cache), and with `max_tokens: 16`
+the reply came back with empty content — thinking used the whole budget, so agent harnesses should not give this
+model 16-token answers. Warm 7621-token request: **3.22 s total** (128 generated incl. thinking, ≈2370 t/s prompt
+measured end to end). Re-sent prompt: 3.28 s → 0.62 s, 7618 tokens cached. Tool call through the router:
+`get_weather {"city":"Riga"}` — valid JSON arguments. `:low` / `:high` / `:xhigh` all work (all three think, as
+Strata clamps effort to no_think | high | max). Steady state while loaded: 22.7 GB on the 3090, 31-32 GB RAM used,
+31 GB available; llama-swap restarted afterwards, so nothing Qwen4-related is loaded now.
+
+Left for later, not done: `LimitMEMLOCK` is 7.84 GiB in the `llama-swap` user unit while the Engram table wants
+10.7 GiB locked (Strata measured up to 6 % faster decode when it is locked, #4671); raising it is a system-level
+change, so it needs the user's call and password. Vision (`mmproj-BF16.gguf`) also untested here.
