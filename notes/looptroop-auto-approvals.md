@@ -101,3 +101,16 @@ date, ticket, phase, decision, and rationale.
   and left for the watcher. Rationale: retry is the standard mechanical recovery for a
   failed AI phase; the question answer is the only productive option (the member must not
   stop, and needs no file tools - refinement output is text).
+- 2026-12-06 02:28 | N64P-8 | EXPANDING_BEADS BLOCKED_ERROR | DIAGNOSED +
+  RETRIED WITH NOTE. The expansion winner (local/strata-flashnext) emitted only bead
+  N64P8-01 of 22 (complete JSON object, properly closed - not a truncation; its reasoning
+  had correctly enumerated all 22 blueprint ids) twice, tripping
+  validateBeadExpansion's count check ("Expanded bead count 1 does not match refined
+  blueprint count 22"). Found the proven recovery: N64P-3 hit the same error on 2026-12-01
+  (count 2 vs 15) and recovered via a retry-with-extra-note that listed every bead id and
+  demanded the full JSONL. Did exactly that: POST /retry with a 1033-char note enumerating
+  all 22 blueprint ids in order and requiring the response to end with review-fixes.
+  Accepted - back in EXPANDING_BEADS. Poller re-armed (90 min) for in-window AI questions.
+  Rationale: deterministic model over-eagerness (stopping after one bead on a huge
+  expansion), not a data or git problem; the note is the pipeline's own sanctioned
+  recovery mechanism and it worked before on the same failure mode.
