@@ -144,3 +144,8 @@ date, ticket, phase, decision, and rationale.
   LoopTroop (mid-step session was interrupted); re-arm scripts/n64p8_qpoller.sh and
   resume the looptroop-watch automation. Strata engine (GPU 0, ~21.8 GB) was NOT stopped
   by game-mode - see report for the user decision on that.
+- 2026-12-06 09:22 | N64P-8 | pause lifted | RESUMED after user's game mode.
+  User ran game-mode off; LoopTroop recovered the ticket on its own - N64P-8 is back in
+  CODING and actively progressing (20497 log events at 09:21, twilight ramp commit
+  re-landed as 087caf6; no Retry/Continue was needed). Watcher automation resumed,
+  question poller re-armed (240 min). No work was lost across the pause.
