@@ -135,3 +135,12 @@ date, ticket, phase, decision, and rationale.
   never-block-on-unrelated-baseline fallback (important: keeps the two pre-existing
   N64P-9 frame-budget failures from blocking unrelated beads). One harmless skymodel
   import probe. Ticket moved to PREPARING_EXECUTION_ENV, next phase CODING.
+- 2026-12-06 08:55 | N64P-8 | user-requested pause | PAUSED for gaming at
+  user request ("pause the ticket or enable game mode so the GPUs are free"). Ran
+  scripts/game-mode on: factory-agents + llama-swap stopped, looptroop-watch automation
+  paused, n64p8_qpoller.sh killed. N64P-8 was mid-CODING with 17 worktree commits
+  (tip 52ec5b9, twilight background ramp) - all committed work is safe in the worktree
+  branch. RESUME: run 'game-mode off', then the ticket may need Retry or Continue in
+  LoopTroop (mid-step session was interrupted); re-arm scripts/n64p8_qpoller.sh and
+  resume the looptroop-watch automation. Strata engine (GPU 0, ~21.8 GB) was NOT stopped
+  by game-mode - see report for the user decision on that.
