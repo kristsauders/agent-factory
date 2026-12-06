@@ -188,3 +188,13 @@ date, ticket, phase, decision, and rationale.
   toggle, hidden panel, always-on title-safe date/time), Q03=opt1 (DejaVu Sans Mono with
   licence, glyph-limited .font64). Matches ticket goal and PLAN.md build order; approved
   with expectedContentSha256. Ticket moved to DRAFTING_PRD.
+- 2026-12-06 17:00 | N64P-11 | PRD approval | APPROVED refined PRD | Reviewed the
+  refined PRD (multi-model drafts + votes): in/out scope mirrors the interview exactly
+  (flat horizon + dark ground fill, 8 compass labels, D-down hidden-by-default info panel,
+  always-on title-safe date/time, DejaVu glyph-limited .font64); out_of_scope explicitly
+  defers the ridgeline, forbids redefining the pre-existing red N64P-9 frame-cost gates,
+  forbids loosening check_screenshot thresholds, and carries the FINAL_Q guardrail
+  (report added ticks against the 156,250 budget, do not increase the at-rest overrun).
+  User stories have concrete oracle-based acceptance criteria. Approved with
+  expectedContentSha256 (sha256 of refinedContent; approve-prd requires it, {} alone
+  400s). Ticket moved to DRAFTING_BEADS.
