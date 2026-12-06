@@ -149,3 +149,12 @@ date, ticket, phase, decision, and rationale.
   CODING and actively progressing (20497 log events at 09:21, twilight ramp commit
   re-landed as 087caf6; no Retry/Continue was needed). Watcher automation resumed,
   question poller re-armed (240 min). No work was lost across the pause.
+- 2026-12-06 10:08 | N64P-8 | CODING | question auto-response upgraded | AI question
+  que_24bde4e2c001 (draw_stars grey-value handling under -Werror) asked 14:59:49Z was
+  NOT answered and was rejected on its 5-min timeout at 15:04:49Z, yet the session
+  continued unharmed (commit c0ead65 landed, events flowed). To guarantee no stoppage
+  for questions the poller did not recognise, scripts/n64p8_qpoller.sh v2 now answers
+  EVERY pending question in-window: known patterns get tailored answers, everything
+  else gets a delegation-directive answer (proceed with simplest defensible reading,
+  note assumption, don't wait) - within the user's 2026-12-05 delegation to handle all
+  questions. Full question text is logged for watcher audit. Poller restarted, 600 min.
