@@ -169,3 +169,16 @@ date, ticket, phase, decision, and rationale.
   budget), matching the CFU1 bounded-budget decision; staleness trade-off handed to
   the follow-up optimisation ticket. Ran `gh pr ready` + `gh pr merge --squash`;
   merged 2026-12-06T20:33:19Z (gmail merge-author stamp is accepted state).
+- 2026-12-06 16:15 | N64P-11 | interview | answered all 3 batches | Interactive interview
+  (batch endpoint POST /answer-batch; PUT /interview-answers is post-approval-only, 409s
+  during WAITING_INTERVIEW_ANSWERS). B1 Q01=yes: flat altitude-0 horizon + dark ground
+  fill + 8 compass labels only; Mount Beacon ridgeline + terrain-profile data deferred
+  (keeps scope to the ticket wording; escalation rule says no scope growth). B2 Q02=opt1:
+  D-down in UI_MODE_SKY only toggles the info panel, hidden by default, date/time readout
+  stays always-on in the title-safe area. B2 Q03=opt1: commit DejaVu Sans Mono under
+  data/fonts/ with Bitstream Vera licence text, mkfont glyph-limited .font64 staged into
+  rom/filesystem/ (ticket explicitly asks for a committed permissive TTF). B3 FINAL_Q:
+  free-text guardrails - do not worsen the frame-cost budget, leave the two pre-existing
+  N64P-9 red gates to the optimisation ticket, small font, title-safe margins, all three
+  make targets green. Coverage check / possible follow-up batch next; interview-approval
+  gate still ahead.
