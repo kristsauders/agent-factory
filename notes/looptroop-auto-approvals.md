@@ -86,3 +86,18 @@ date, ticket, phase, decision, and rationale.
   C99 src/sky/, render helpers in starfield.c/h, joypad only in rom/main.c). Four user
   stories with testable acceptance criteria cover the ticket's five items. Ticket moved
   to DRAFTING_BEADS.
+- 2026-12-06 01:28 | N64P-8 | REFINING_BEADS BLOCKED_ERROR | DIAGNOSED +
+  RETRIED. The phase blocked on a YAML parse error ("bad indentation of a mapping
+  entry" - markdown 'beads: ... ## Next Move' fed to the YAML parser). Root cause:
+  council member local/strata-flashnext asked "I don't have edit or shell tools - how
+  should I continue?" (asked twice, artifacts 1206/1210) and both questions TIMED OUT
+  after the 5-minute AI-question window (skip_receipt skipped_by=timeout) - the 20-min
+  watch tick cannot catch 5-min windows. After the timeout the member's follow-up output
+  was unparseable, blocking the phase. Action: POST /api/tickets/2:N64P-8/retry (accepted,
+  back in REFINING_BEADS attempt 2). Because the same question will likely recur, started
+  a 90-minute background poller (scripts/n64p8_qpoller.sh, every 30 s) that answers the
+  known "missing tools" question with "Use patch text" plus an explanation that the phase
+  only needs the refined beads YAML as response text; any OTHER question shape is logged
+  and left for the watcher. Rationale: retry is the standard mechanical recovery for a
+  failed AI phase; the question answer is the only productive option (the member must not
+  stop, and needs no file tools - refinement output is text).
