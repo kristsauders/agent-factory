@@ -1,6 +1,6 @@
 #!/bin/sh
-# Answer AI questions for N64P-8 within their 5-min window while CODING/REFINING runs.
-# Usage: n64p8_qpoller.sh [max_minutes]  (default 90)
+# Answer AI questions for a ticket within their 5-min window while CODING/REFINING runs.
+# Usage: n64p8_qpoller.sh [max_minutes] [ticket_id_urlencoded]  (defaults: 90, 2%3AN64P-8)
 # Logs to ~/factory/logs/n64p8_qpoller.log.
 # v2 (2026-12-06): answers EVERY pending question in-window. Known patterns get
 # tailored answers; anything else gets a delegation-directive answer (user
@@ -9,7 +9,7 @@
 MAX_MIN=${1:-90}
 LOG=~/factory/logs/n64p8_qpoller.log
 API=~/factory/scripts/lt_api.sh
-TID="2%3AN64P-8"
+TID="${2:-2%3AN64P-8}"
 i=0
 while [ $i -lt $((MAX_MIN * 2)) ]; do
   i=$((i + 1))
