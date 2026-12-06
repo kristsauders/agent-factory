@@ -198,3 +198,11 @@ date, ticket, phase, decision, and rationale.
   User stories have concrete oracle-based acceptance criteria. Approved with
   expectedContentSha256 (sha256 of refinedContent; approve-prd requires it, {} alone
   400s). Ticket moved to DRAFTING_BEADS.
+- 2026-12-06 18:00 | N64P-11 | beads approval | APPROVED 19 beads | Expansion ran
+  clean (no count-mismatch block this time): 19 unique expanded ids map 1:1 to the
+  snapshot. Structure on-goal: spec records, title-safe bounds, horizon (render/oracle/
+  cache/draw), font trio (commit DejaVu+licence, stage .font64, load slot), always-on
+  readouts moved title-safe, compass (project/oracle/draw), info panel (D-down toggle,
+  formatter, print), frame-time+README report, then the standard hy4 review + triage.
+  No ridgeline or scope-drift beads. Approved with the snapshot content hash. Ticket
+  moved to PRE_FLIGHT_CHECK; execution-setup-plan gate expected after.
