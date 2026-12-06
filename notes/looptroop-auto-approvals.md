@@ -182,3 +182,9 @@ date, ticket, phase, decision, and rationale.
   N64P-9 red gates to the optimisation ticket, small font, title-safe margins, all three
   make targets green. Coverage check / possible follow-up batch next; interview-approval
   gate still ahead.
+- 2026-12-06 16:35 | N64P-11 | interview approval | APPROVED interview | Coverage check
+  passed with no follow-up batch. Reviewed the canonical interview YAML (sha 6bd8f6c8):
+  Q01=yes (flat horizon + 8 compass labels, ridgeline deferred), Q02=opt1 (D-down sky-view
+  toggle, hidden panel, always-on title-safe date/time), Q03=opt1 (DejaVu Sans Mono with
+  licence, glyph-limited .font64). Matches ticket goal and PLAN.md build order; approved
+  with expectedContentSha256. Ticket moved to DRAFTING_PRD.
