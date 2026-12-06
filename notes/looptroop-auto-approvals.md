@@ -126,3 +126,12 @@ date, ticket, phase, decision, and rationale.
   updates, README frame-time report, final-review and review-fixes beads. Ticket moved
   PRE_FLIGHT_CHECK -> GENERATING_EXECUTION_SETUP_PLAN; next gate is execution-setup
   approval. Poller re-armed (240 min) to cover in-window questions through CODING.
+- 2026-12-06 02:38 | N64P-8 | execution-setup approval gate | APPROVED the
+  execution setup plan (approve-execution-setup-plan, sha bd07b0e9...) without changes:
+  readiness=ready, zero gaps, zero preparation steps needed - worktree has all project
+  dirs, .ticket/prd.yaml + interview.yaml for the record-spec bead, de421.bsp/bsc5.dat.gz,
+  and the full toolchain (libdragon, skyfield/numpy/pytest/ruff, ares/Xvfb). Gates are the
+  standard make test/lint/typecheck with bead-test-commands-first policy and
+  never-block-on-unrelated-baseline fallback (important: keeps the two pre-existing
+  N64P-9 frame-budget failures from blocking unrelated beads). One harmless skymodel
+  import probe. Ticket moved to PREPARING_EXECUTION_ENV, next phase CODING.
