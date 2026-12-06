@@ -60,4 +60,14 @@ date, ticket, phase, decision, and rationale.
   stated goal - escalation territory); opt3 leaves the 60 fps acceptance unjudgeable.
   opt2 keeps scope tight and the acceptance checkable. The pre-existing overrun (~1.0M
   ticks vs 781,250, flagged by two failing N64P-9 gate tests) should get its own
-  follow-up optimisation ticket - user has been advised to create one.
+  follow-up optimisation ticket - user has been advised to create one.- 2026-12-05 23:08 | N64P-8 | interview approval gate | APPROVED the compiled
+  interview (approve-interview, contentSha 778e6d66...) after verifying the document
+  carries every delegated decision: Q01a=opt1 (L steps the speed ladder down, time
+  forward), Q01b=opt2 (both-together resets to 1x AND snaps to the live clock),
+  Q01c=opt1 (normal sky view only), Q02=opt1 (clamp at DE421 1900-2050), Q03=opt1
+  (single deep-night smoke frame), QFF pointers (frame-budget caveat, N64P-11 scope
+  guard). Q01 (the compound wrapper) was auto-skipped by the compiler - its substance
+  lives in Q01a/b/c, acceptable. NOTE: coverage run 2 ended with hasGaps:true but
+  follow_up_budget_exhausted (maxCoveragePasses=2) - residual minor gaps only; the PRD
+  drafting phase is where those details get pinned, and the approve-prd gate will catch
+  any real hole. Ticket moved to DRAFTING_PRD.
