@@ -51,3 +51,13 @@ date, ticket, phase, decision, and rationale.
   silhouette/compass work belongs to N64P-11, keep this ticket to its five items.
   Rationale: the "hold 60 fps while time runs" acceptance is meaningless without budget
   headroom; surfacing the known regression now prevents it being rediscovered mid-build.
+- 2026-12-05 22:35 | N64P-8 | interview coverage follow-up (CFU1, batch 4) | answered
+  opt2 "bounded add-on": keep the hard 781,250/1,562,500 tick gates and the pre-existing
+  moving-frame overrun as-is; cap the ticks THIS ticket adds per frame (twilight
+  gradient, fading, sidereal rotation, body recompute cadence) to an explicit PRD budget,
+  and report measured per-speed-step frame times in README.md. Rationale: opt1 would
+  expand this feature ticket into a performance rework of existing features (beyond its
+  stated goal - escalation territory); opt3 leaves the 60 fps acceptance unjudgeable.
+  opt2 keeps scope tight and the acceptance checkable. The pre-existing overrun (~1.0M
+  ticks vs 781,250, flagged by two failing N64P-9 gate tests) should get its own
+  follow-up optimisation ticket - user has been advised to create one.
