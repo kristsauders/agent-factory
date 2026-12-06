@@ -158,3 +158,14 @@ date, ticket, phase, decision, and rationale.
   else gets a delegation-directive answer (proceed with simplest defensible reading,
   note assumption, don't wait) - within the user's 2026-12-05 delegation to handle all
   questions. Full question text is logged for watcher audit. Poller restarted, 600 min.
+- 2026-12-06 15:33 | N64P-8 | PR review | MERGED PR #11 (squash) | N64P-8 (time flow,
+  twilight, moon phases) reached WAITING_PR_REVIEW with PR #11 mergeable. Verified
+  before merging: full `make test` re-run on the PR worktree in-container passed
+  clean (render harness 136 checks / 0 failures, no make errors); PR body records
+  1737 passed / 10 skipped / 0 failed and smoke PASS; both reviewer-hy4 high findings
+  dispositioned - finding 1 (moon bright-limb side) fixed with regression test,
+  finding 2 (64-frame rotation cadence) rejected per the PRD risk-section cut-back
+  clause (every-frame rotation measured ~2.04M added ticks vs the 156,250 hard
+  budget), matching the CFU1 bounded-budget decision; staleness trade-off handed to
+  the follow-up optimisation ticket. Ran `gh pr ready` + `gh pr merge --squash`;
+  merged 2026-12-06T20:33:19Z (gmail merge-author stamp is accepted state).
