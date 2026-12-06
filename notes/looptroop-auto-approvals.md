@@ -71,3 +71,18 @@ date, ticket, phase, decision, and rationale.
   follow_up_budget_exhausted (maxCoveragePasses=2) - residual minor gaps only; the PRD
   drafting phase is where those details get pinned, and the approve-prd gate will catch
   any real hole. Ticket moved to DRAFTING_PRD.
+- 2026-12-05 23:48 | N64P-8 | PRD approval gate | APPROVED the refined PRD
+  (approve-prd, currentContentSha c37d34e8...) after verifying every delegated decision
+  landed: CFU1 bounded budget (this ticket's added per-frame cost - twilight gradient,
+  magnitude fading, cached-axis sidereal rotation, 4 Hz body recompute, amortised phase
+  strips - capped at 156,250 ticks/frame via a new stage tick field; the hard
+  781,250/1,562,500 gates not re-derived; the pre-existing ~930K at-rest / moving-frame
+  overruns and the two failing N64P-9 tests explicitly assigned to the follow-up
+  optimisation ticket), Q02 clamp (skytime_advance_jd clamps at DE421 1900-2050, never
+  out of range), Q03 single deep-night smoke frame kept, Q01a/b/c ladder semantics
+  (one press one rung, never backward, L+R resets to 1x AND snaps to live clock), and
+  the N64P-11 scope guard (horizon/compass out; constellation-line fading out; no
+  set-time/tonight changes). Architecture constraints follow project convention (plain
+  C99 src/sky/, render helpers in starfield.c/h, joypad only in rom/main.c). Four user
+  stories with testable acceptance criteria cover the ticket's five items. Ticket moved
+  to DRAFTING_BEADS.
