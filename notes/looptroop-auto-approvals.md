@@ -206,3 +206,9 @@ date, ticket, phase, decision, and rationale.
   formatter, print), frame-time+README report, then the standard hy4 review + triage.
   No ridgeline or scope-drift beads. Approved with the snapshot content hash. Ticket
   moved to PRE_FLIGHT_CHECK; execution-setup-plan gate expected after.
+- 2026-12-06 18:20 | N64P-11 | execution-setup approval | APPROVED setup plan |
+  Plan reports ready / no setup steps with concrete evidence: all bead command launchers
+  on PATH, Python gates resolvable (pytest, ruff, skyfield), full libdragon toolchain
+  incl. mkfont at n64.mk:73 (flag source for the font bead verified against
+  /opt/libdragon-src). Same shape as N64P-8's approved plan. Approved with content hash;
+  ticket moved to PREPARING_EXECUTION_ENV, CODING expected next.
