@@ -1,7 +1,8 @@
 ---
-description: Fast, cheap helper (Qwen3.5-9B on the 2070 SUPER) for simple lookups and summaries while build-solo is active. Not for decisions or code changes.
+description: Quick read-only helper (strata-qwen4 at low effort; the Qwen3.5-9B helper was retired Dec 6) for simple lookups and summaries. Not for decisions or code changes.
 mode: subagent
-model: local/helper
+model: local/strata-qwen4
+variant: low
 permission:
   edit: deny
   webfetch: deny
