@@ -34,8 +34,20 @@ date, ticket, phase, decision, and rationale.
   far ahead; keeping the offset would be fake). Set-time edits the instant directly and
   tonight mode keeps the sky static per N64P-7's recompute-on-change design, so the
   flowing-speed controls belong to the normal view only.
-- Planned positions for compiled questions not yet in a batch (answer if they surface):
-  Q02 (DE421 1900-2050 bounds): clamp time at the boundary, hold; no wrap, no rejecting
-  speed steps. Q03 (smoke acceptance): keep the single fixed deep-night smoke frame;
-  adjust checker thresholds only for deliberate pixel shifts; twilight/moon-phase frame
-  verification is host-test territory for this ticket, not a new smoke frame.
+- 2026-12-05 22:17 | N64P-8 | interview batch 2 (Q02/Q03) | answered via
+  /answer-batch: Q02=opt1 (clamp at the DE421 1900-2050 bounds - clock sticks, speed
+  steps stay selectable; no wrap, no control-freeze), Q03=opt1 (keep the single fixed
+  deep-night smoke frame; adjust checker thresholds only for deliberate pixel shifts).
+  Rationale: clamping is the standard behavior and keeps the ephemeris invariant the C
+  core relies on; wrapping causes a disorienting instantaneous sky jump. The ticket's
+  acceptance is "make smoke still passes" - fading/phase maths belong in host tests, and
+  new twilight/moon-phase smoke frames would expand the gate beyond this ticket's scope.
+- 2026-12-05 22:21 | N64P-8 | interview batch 3, final free-form (QFF) | answered via
+  /answer-batch: nothing further to add; flagged three pointers for PRD generation -
+  (1) carry the Q02 clamp decision into the PRD, (2) frame-budget context: at-rest
+  frames measure ~930K ticks vs the 781,250-tick 60 fps budget since N64P-6 (two N64P-9
+  gate tests already fail on this, pre-existing), so the PRD should bound or re-cut the
+  per-frame budget before adding twilight/fading/phase cost, (3) scope guard: horizon
+  silhouette/compass work belongs to N64P-11, keep this ticket to its five items.
+  Rationale: the "hold 60 fps while time runs" acceptance is meaningless without budget
+  headroom; surfacing the known regression now prevents it being rediscovered mid-build.
