@@ -510,3 +510,14 @@ Ran the corrected step in the container: clean, 5/5 functions linked.
   sources the code quotes, with a test for that), fixed the luma-order accumulation (each record vs every fainter one).
   ROM: out/n64-planetarium-N64P-10.z64; smoke PASS 1748 lit, 218 blue-white, 415 orange-red, max luma 241.
   Waiting for the user's hardware test; no new ticket started.
+
+## Dec 6: Qwen4 vs Flash-Next as main implementer (from .looptroop/db.sqlite)
+- Qwen4 coded N64P-6, N64P-7, N64P-8 (17/22 so far); Flash-Next coded N64P-1..5, 9, 10, 13. Planning council still includes Flash-Next.
+- Minutes per bead: Qwen4 30.8 (43 beads) vs Flash-Next 36.6 (69 beads, N64P-3 onward; 39.6 over all 113).
+- Beads needing a retry: Qwen4 2/43 (both N64P-8) vs Flash-Next 4/69 (N64P-3 onward).
+- Per CODING turn: Qwen4 22 s vs 20 s, with ~2.8x the reasoning tokens (648 vs 233) and ~2x the context
+  (avg ~105K, max 222K vs ~52K, max 114K).
+- Model turns per bead: Qwen4 ~52-67 vs Flash-Next ~36-51.
+- hy4 final reviews: N64P-6 1 high (below-horizon bodies drawn) + 1 med + 1 low, all real and fixed;
+  N64P-7 0 high, 1 med, 3 low. N64P-10 (Flash-Next, the only earlier final review): 1 high (spec mismatch, rejected) + 1 low.
+- Verdict: about as reliable, ~15% faster per bead; the hy4 final review is catching real bugs, so keep it.
