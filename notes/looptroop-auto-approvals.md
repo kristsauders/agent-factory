@@ -114,3 +114,15 @@ date, ticket, phase, decision, and rationale.
   Rationale: deterministic model over-eagerness (stopping after one bead on a huge
   expansion), not a data or git problem; the note is the pipeline's own sanctioned
   recovery mechanism and it worked before on the same failure mode.
+- 2026-12-06 02:36 | N64P-8 | beads approval gate | APPROVED the expanded
+  beads (approve-beads, approval-snapshot sha 9f89a7f9...) after verifying the retry-with-
+  note produced a clean expansion: 22/22 valid JSONL beads in exact blueprint order
+  (record-spec -> review-fixes), all Part 1 fields preserved (title, prdRefs, description,
+  acceptanceCriteria, tests, dependencies.blocked_by, targetFiles), zero structural issues.
+  Breakdown maps 1:1 onto the PRD user stories: spec-record gate; time ladder + readout
+  (6 beads); 60 fps sidereal rotation + 4 Hz body throttle (3 beads); twilight ramp +
+  magnitude-ordered fading (4 beads); moon phase state + disc drawing (3 beads);
+  added-work-stage-timing implements the CFU1 bounded tick budget; plus ROM source-gate
+  updates, README frame-time report, final-review and review-fixes beads. Ticket moved
+  PRE_FLIGHT_CHECK -> GENERATING_EXECUTION_SETUP_PLAN; next gate is execution-setup
+  approval. Poller re-armed (240 min) to cover in-window questions through CODING.
