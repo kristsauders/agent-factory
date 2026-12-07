@@ -212,3 +212,4 @@ date, ticket, phase, decision, and rationale.
   incl. mkfont at n64.mk:73 (flag source for the font bead verified against
   /opt/libdragon-src). Same shape as N64P-8's approved plan. Approved with content hash;
   ticket moved to PREPARING_EXECUTION_ENV, CODING expected next.
+- 2026-12-07 10:12 | N64P-11 | PR review | PR #12 merged (squash, main tip 25033c1); ticket COMPLETED | Full gate re-run clean in-container on the worktree (164 render-harness checks, 0 failures); final hy4 review triaged in 632bbcf; all 19 beads landed. Horizon+compass story done per PLAN.md step 5.
