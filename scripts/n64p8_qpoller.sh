@@ -16,7 +16,7 @@ while [ $i -lt $((MAX_MIN * 2)) ]; do
   STATUS=$($API GET "/api/tickets/$TID" 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin).get('status',''))" 2>/dev/null)
   if [ -z "$STATUS" ]; then sleep 30; continue; fi
   case "$STATUS" in
-    WAITING_*|BLOCKED_ERROR|COMPLETED|CANCELLED)
+    WAITING_*|BLOCKED_ERROR|COMPLETED|CANCELED|CANCELLED)
       echo "$(date '+%F %T') status=$STATUS - gate/terminal reached, watcher takes over" >> "$LOG"
       exit 0
       ;;
