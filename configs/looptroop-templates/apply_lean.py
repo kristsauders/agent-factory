@@ -9,7 +9,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 API = os.path.expanduser("~/factory/scripts/lt_api.sh")
 TAG = "[lean] "
 
-SIZE = TAG + ("Size Budget (overrides any 'detailed'/'comprehensive' wording above): keep the whole PRD under ~20,000 characters. "
+SIZE = TAG + ("Size Budget (overrides any 'detailed'/'comprehensive' wording above): aim for 10,000-15,000 characters; 20,000 characters "
+    "is a hard ceiling for the whole PRD (operator gates refuse larger ones). Before you answer, estimate the length; if it is over, "
+    "cut repetition, background and implementation detail (the beads carry the how), never the decisions. "
     "Use 2-6 epics and few user stories; at most 5 one-line acceptance criteria and at most 4 short implementation steps per story. "
     "State each rule once (do not repeat it across sections); do not restate the interview. Add nothing the ticket and answers do not need: "
     "no tests of the tests (mutation gates), no git-diff checks, no extra tooling or targets that were not asked for.")
@@ -17,13 +19,31 @@ DECIDE = TAG + ("Decisions Rule: where the answers are silent, skipped or AI-res
     "relevant section as an item starting with 'Decision:' that states the choice and a one-line reason. Do not leave such choices implicit.")
 PRIOR = TAG + ("Prior Specs: if docs/specs/ exists in the repository, read the earlier tickets' specs first and stay consistent with "
     "their decisions; if you must depart from one, record it as a 'Decision:' item that names the earlier ticket.")
-INTERVIEW = TAG + ("Question Budget (overrides the guidance above): ask at most 3 questions, and only about decisions that block the "
-    "work and that a reasonable engineer could not settle from the ticket, the repository and docs/specs/. Everything else is decided "
-    "later in the PRD and recorded as a 'Decision:' item. If nothing blocks, ask a single question that confirms scope.")
+INTERVIEW = TAG + ("Question Budget (overrides the guidance above): the default is NO questions. Ask a real question (at most 3) only "
+    "for a decision that blocks the work, that a reasonable engineer could not settle from the ticket, the repository, AGENTS.md, "
+    "docs/PLAN.md and docs/specs/, and where a wrong guess would waste the ticket. Everything else is decided later in the PRD and "
+    "recorded as a 'Decision:' item. If nothing blocks (the usual case), output exactly one question with id Q01 and the text "
+    "'NO-BLOCKERS: proceed with the ticket as written, deciding open points in the PRD?' (phase as the format requires); the "
+    "operator skips it automatically.")
+COVER_INTERVIEW = TAG + ("Report a gap only if it blocks the work as defined in the question budget above; missing detail is decided "
+    "in the PRD, not asked. A NO-BLOCKERS interview is complete.")
+TESTS = TAG + ("Test Quality Rule: tests check behaviour through the code's real interfaces (function outputs, program output, files a "
+    "tool writes, emulator screenshots). Do not write tests that read source code or documentation as text to look for "
+    "strings, calls, comments, constants or wording (no grepping .c/.py/.md files in tests); if a property cannot be observed, record "
+    "it as a 'Decision:' or a review note instead. Prefer extending an existing test file or harness over adding a per-ticket copy; "
+    "delete or replace a test that the change makes obsolete rather than adding a parallel one. 'A test that fails before the fix' "
+    "means a behavioural test.")
+DOCS = TAG + ("Docs Rule: keep README.md short (about 250 lines: what it is, how to build, run and test); detailed notes go in "
+    "docs/. Do not quote volatile numbers (test counts, timings) in README.md.")
+GATES = TAG + ("Required Gates: if AGENTS.md names gates that changes to certain paths must pass (for example an emulator smoke test), "
+    "every bead that touches those paths runs them, and the last bead runs all of them. A gate that cannot run because of the "
+    "environment is reported as such, never skipped silently or weakened.")
 FIXED_BEADS = TAG + ("Mandatory Beads (operator policy, always include, in addition to the PRD-derived beads): "
     "(1) `record-spec`, no dependencies: copy the approved PRD at .ticket/prd.yaml verbatim to docs/specs/<TICKET-ID>-prd.yaml and the "
     "interview at .ticket/interview.yaml to docs/specs/<TICKET-ID>-interview.yaml, and add one line for the ticket (id, title, one-sentence "
-    "summary) to docs/specs/README.md (create it with a one-line header if missing); if tests/test_spec_records.py exists, also "
+    "summary) to docs/specs/README.md (create it with a one-line header if missing); append a section '## <TICKET-ID>: <title>' to "
+    "docs/DECISIONS.md (create it with a one-line header if missing) listing every 'Decision:' item of the PRD as one bullet each, "
+    "verbatim, so the decision history stays readable without the YAML; if tests/test_spec_records.py exists, also "
     "register the ticket there in every table it keeps (e.g. RECORDED_TICKETS, EXPECTED_SUMMARY, EXPECTED_TITLE, RECORDED_SHA256) "
     "so the whole test file passes; test: the files exist, the PRD copy is byte-identical to .ticket/prd.yaml, and "
     "`python3 -m pytest -q tests/test_spec_records.py` passes when that file exists. "
@@ -33,7 +53,8 @@ FIXED_BEADS = TAG + ("Mandatory Beads (operator policy, always include, in addit
     "with `-- . ':(exclude)<path>'`; if `--shortstat` still shows over ~3,000 lines, limit the call to product code (e.g. src/, rom/, "
     "tools/) and list what was left out. Brief: the ticket goal, the PRD path, the diff command, the project's test command, and "
     "'Read diff hunks plus the context you need. Report functional defects only (wrong behaviour, deviations from the PRD, wrong signs, "
-    "axes, units or constants, mishandled inputs, tests that cannot fail, unchecked error paths), each with severity, file:line, why, "
+    "axes, units or constants, mishandled inputs, tests that cannot fail, tests that grep source or docs instead of checking behaviour, "
+    "unchecked error paths), each with severity, file:line, why, "
     "minimal fix; end with APPROVE or REQUEST_CHANGES and counts by severity; under 1000 words.' Record `date -u +%FT%TZ` before and "
     "after the call. Write docs/reviews/<TICKET-ID>-final-review.md with the timestamps, elapsed minutes, the scope, and the reviewer's "
     "reply verbatim, then commit it; change no code in this bead. Test: the file exists and contains APPROVE or REQUEST_CHANGES. "
@@ -51,7 +72,7 @@ BEAD_REVIEW = TAG + ("Per-Bead Review (operator policy; this is an explicit revi
     "description, acceptance criteria and test commands copied from `bead_data`, the ticket's PRD path (.ticket/prd.yaml), and "
     "'Review ONLY this bead's change: `git diff BASE..HEAD`; read surrounding code as needed. Look for real defects: wrong behaviour, "
     "deviations from the PRD or the bead's spec, wrong signs, axes, units or constants, inputs that are silently mishandled, tests "
-    "that cannot fail or miss the behaviour they claim to cover, and unchecked error paths. Do not report style. For each finding: "
+    "that cannot fail or miss the behaviour they claim to cover, tests that grep source or docs as text, and unchecked error paths. Do not report style. For each finding: "
     "severity (high/medium/low), file:line, why, minimal fix. End with APPROVE or REQUEST_CHANGES and counts by severity; under "
     "1000 words.' Then verify each high and medium finding against the code and the PRD yourself: fix the real ones (and trivial "
     "real lows), add or correct a test that would have caught it, rerun the checks and commit; do not change correct code to satisfy "
@@ -63,16 +84,17 @@ COVER_PRD = TAG + ("Report only real gaps (a requirement or decision from the an
 
 EDITS = {
     "PROM1":   [INTERVIEW],
-    "PROM10b": [SIZE, DECIDE, PRIOR],
-    "PROM12":  [SIZE, DECIDE],
+    "PROM5":   [COVER_INTERVIEW],
+    "PROM10b": [SIZE, DECIDE, PRIOR, TESTS, DOCS],
+    "PROM12":  [SIZE, DECIDE, TESTS],
     "PROM13":  [COVER_PRD],
-    "PROM13b": [SIZE, DECIDE],
-    "PROM20":  [FIXED_BEADS, PRIOR],
-    "PROM22":  [FIXED_BEADS],
+    "PROM13b": [SIZE, DECIDE, TESTS],
+    "PROM20":  [FIXED_BEADS, PRIOR, TESTS, GATES],
+    "PROM22":  [FIXED_BEADS, TESTS, GATES],
     "PROM23":  [COVER_BEADS],
     "PROM24":  [COVER_BEADS],
     "PROM25":  [COVER_BEADS],
-    "PROM_CODING": [BEAD_REVIEW],
+    "PROM_CODING": [BEAD_REVIEW, TESTS, DOCS, GATES],
 }
 
 def main(dry):

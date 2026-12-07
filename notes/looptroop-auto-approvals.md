@@ -21,6 +21,15 @@ date, ticket, phase, decision, and rationale.
     (branch/deletion/force-push), anything touching secrets, scope changes beyond
     the ticket's stated goal, or repeated failures of the same gate.
 
+## Process rules (added 2026-12-07)
+
+Follow ~/factory/docs/LOOPTROOP-PROCESS.md at every gate, for every project. In short: an interview whose only
+question is Q01 "NO-BLOCKERS: ..." is finished with POST /api/tickets/<id>/skip; check the PRD's size
+(approve up to 22K characters, approve and log 22-30K, report over 30K); refuse source- or README-grepping
+acceptance criteria and bead tests; after every 4 completed feature tickets, draft (don't start) a gardening
+ticket from configs/looptroop-templates/gardening-ticket.md. N64P-14, -15 and -16 are drafts waiting for the
+user, like N64P-12.
+
 ## Decisions
 
 - 2026-12-05 22:09 | N64P-8 | interview batch 1 (Q01a/Q01b/Q01c) | answered via

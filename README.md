@@ -25,7 +25,8 @@ factory-watchdog.timer: every minute, nudges stalled sessions and stops LoopTroo
 | `configs/llama-swap.yaml` | the model entries: weights, context, GPU split, which models may be loaded together |
 | `configs/opencode/` | the sandboxed OpenCode: server config, agent files, and the AGENTS.md every agent reads |
 | `configs/opencode-host/AGENTS.md` | rules for the OpenCode session that runs on the host instead of in the sandbox |
-| `configs/looptroop-templates/` | LoopTroop prompt overrides (a lean set, plus the originals it replaced) |
+| `configs/looptroop-templates/` | LoopTroop prompt overrides (a lean set, plus the originals it replaced) and the gardening-ticket template |
+| `docs/LOOPTROOP-PROCESS.md` | How tickets move through LoopTroop: gate rules, PRD size, interviews, gardening, lessons |
 | `configs/strata/` | Strata run configs for the Strata-engine models |
 | `configs/systemd/` | the user units: llama-swap, the container, Caddy TLS, watchdog |
 | `container/` | Dockerfile + run.sh for the `factory-agents` sandbox |

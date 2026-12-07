@@ -10,5 +10,10 @@
   "executionSetupTimeout": 1800000,
   "councilResponseTimeout": 3600000,
   "opencodeRetryLimit": 10,
-  "opencodeRetryDelay": 60000
+  "opencodeRetryDelay": 60000,
+  "interviewQuestions": 3,
+  "coverageFollowUpBudgetPercent": 0,
+  "maxCoveragePasses": 1,
+  "maxPrdCoveragePasses": 2,
+  "maxBeadsCoveragePasses": 2
 }
