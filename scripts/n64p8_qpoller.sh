@@ -42,7 +42,7 @@ for q in d.get('questions',[]):
             ans=DIRECTIVE
         opts=[o.get('label','') for o in sub.get('options',[]) if o.get('label')]
         print('PENDING', rid, '|', str(sub.get('question',''))[:200])
-        print('ANSWER', rid, json.dumps([[opts[0] if opts else '', ans]]))
+        print('ANSWER', rid, json.dumps({"answers": [[opts[0] if opts else '', ans]]}))
 " 2>/dev/null | while read -r KIND RID REST; do
     [ -z "$RID" ] && continue
     case "$KIND" in
