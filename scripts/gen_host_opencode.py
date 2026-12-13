@@ -12,15 +12,21 @@ cfg = {
     "$schema": "https://opencode.ai/config.json",
     # no small_model: OpenCode 2 turns it into a fixed model for the title agent, and a title on another model than
     # the chat's swaps the 3090 twice (~2.5 min on Flash-Next chats, Dec 13). Titles and summaries use the chat's model.
-    "model": src["model"], "default_agent": "build",
+    # Dec 13 (user): new chats start on Qwen4, and no agent is pinned to a model, so every agent (build, plan, quick,
+    # explore, title, summary) runs on whatever model the chat uses: the 2070 is for gaming, so a second small model
+    # cannot stay loaded beside the main one and every pinned agent meant a swap. Subagents defined in agent/*.md
+    # (architect, reviewer, ...) keep their own models.
+    "model": "local/strata-qwen4", "default_agent": "build",
     "autoupdate": False, "share": "disabled", "enabled_providers": ["local"],
     "provider": {"local": local},
-    "agent": {k: ({kk: vv for kk, vv in v.items() if kk != "model"} if k in ("title", "summary") else v)
+    "agent": {k: {kk: vv for kk, vv in v.items() if kk != "model"}
+                 | ({"description": "Everyday use (web lookups, small edits, machine tweaks): the chat's model at low "
+                                    "reasoning effort, for faster turns."} if k == "quick" else {})
               for k, v in src.get("agent", {}).items()},
     # the sandboxed implementer's AGENTS.md is deliberately not injected here: host sessions read it on demand
     "instructions": [f"{H}/factory/configs/opencode-host/AGENTS.md", f"{H}/.local/share/private-notes/INDEX.md"],
     "permission": {
-        "edit": "allow", "read": "allow", "external_directory": "allow", "webfetch": "ask", "websearch": "deny",
+        "edit": "allow", "read": "allow", "external_directory": "allow", "webfetch": "ask", "websearch": "allow",   # host only; the sandbox keeps websearch denied
         "bash": {"*": "allow",
                  "sudo *": "ask", "rm -r*": "ask", "rm -f*": "ask", "git push*": "ask", "git reset --hard*": "ask",
                  "git clean*": "ask", "*docker* rm*": "ask", "*docker* rmi*": "ask", "*docker* system prune*": "ask",
