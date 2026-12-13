@@ -2,10 +2,12 @@
 # One endpoint: http://127.0.0.1:9292/v1 (OpenAI-compatible) and /upstream, /ui for the web UI.
 # Agents pick a model by name; the name decides weights, context size, GPUs and VRAM footprint.
 # Every number below was measured on this machine: see ~/factory/BENCHMARKS.md before changing ts/ctx.
-#   CUDA0 = RTX 3090 (24 GB, also drives the display)   CUDA1 = RTX 2070 SUPER (8 GB, chipset x4 slot)
+#   CUDA0 = RTX 3090 (24 GB, headless, models only)   CUDA1 = RTX 2070 SUPER (8 GB, chipset x4 slot, drives the display)
+# Dec 11: coder, coder-long, coder-solo, planner, bolt and ornith35 removed (split across both GPUs, they stopped fitting once the
+# 2070 SUPER took over the display on Dec 6; coder-solo was unused). Their weights were deleted (bench/update-2026-12-10.md).
 # Reasoning effort: defaults are set per model below (--reasoning-effort / reasoning_strength). A request can override
 # them with chat_template_kwargs (OpenCode variants do this), or by appending ":low", ":medium", ":high" or ":xhigh"
-# to the model name (e.g. "coder:xhigh"); the suffixed names share the same loaded weights, so they never cause a swap.
+# to the model name (e.g. "strata-qwen4:xhigh"); the suffixed names share the same loaded weights, so they never cause a swap.
 # Thinking budget (Nov 27): every thinking model's reasoning is cut off at about 60% of the per-reply output limit that
 # OpenCode gives it (configs/opencode/opencode.json `limit.output`, at most 32,000), so a reply that thinks too long is
 # told to act and still has room to write code, instead of ending with nothing (seen in the Nov 27 evals).
@@ -36,59 +38,6 @@ macros:
   idle: 0
 
 models:
-  # Default worker. Qwen3.8-27B Q6_K, 128K, split across both GPUs. ~44 tok/s @8K, ~29 tok/s @100K.
-  "coder":
-    name: "Qwen3.8-27B Q6_K · 128K · worker"
-    cmd: |
-      ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q6_K.gguf
-      -c 131072 --device CUDA0,CUDA1 -ts 82,18 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters: &qwen_effort
-      setParamsByID:
-        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_effort: low } }
-        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
-        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
-        "${MODEL_ID}:xhigh":  { chat_template_kwargs: { reasoning_effort: xhigh } }
-    capabilities: { tools: true, context: 131072 }
-
-  # Same weights family, Q4_K_XL, full 262K. Uses almost all VRAM on both cards: only for huge-context tasks.
-  "coder-long":
-    name: "Qwen3.8-27B Q4_K_XL · 262K · long context"
-    cmd: |
-      ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
-      -c 262144 --device CUDA0,CUDA1 -ts 84,16 -ub 256 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters: *qwen_effort
-    capabilities: { tools: true, context: 262144 }
-
-  # Q4_K_XL on the 3090 only, 96K, so the helper can stay loaded on the 2070 SUPER. ~47 tok/s.
-  "coder-solo":
-    name: "Qwen3.8-27B Q4_K_XL · 96K · 3090 only"
-    cmd: |
-      ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-UD-Q4_K_XL.gguf
-      -c 98304 --device CUDA0 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters: *qwen_effort
-    capabilities: { tools: true, context: 98304 }
-
-  # Max precision for planning and final review: Q8_0, 32K, both GPUs, no MTP (no room). ~20 tok/s.
-  "planner":
-    name: "Qwen3.8-27B Q8_0 · 32K · planner"
-    cmd: |
-      ${server} -m ${models}/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q8_0.gguf
-      -c 32768 --device CUDA0,CUDA1 -ts 77,23 ${kv8} ${qwen_thinking} --reasoning-effort xhigh ${think16}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters:
-      setParamsByID:
-        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
-        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
-        "${MODEL_ID}:xhigh":  { chat_template_kwargs: { reasoning_effort: xhigh } }
-    capabilities: { tools: true, context: 32768 }
-
   # Small helper on the 2070 SUPER only: exploration, summaries, titles. Qwen3.5-9B, non-thinking, 64K. ~56 tok/s.
   "helper":
     name: "Qwen3.5-9B Q4_K_XL · 64K · helper (2070S)"
@@ -99,32 +48,6 @@ models:
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
     capabilities: { tools: true, context: 65536 }
-
-  # --- added Nov 2026 after evaluation (BENCHMARKS.md, bench/review-eval.jsonl) ---
-  # NVIDIA Nemotron 3.5 Bolt 74B-A9B (24GB 2-bit build) + LiLiCorr drafter, mostly on the 3090. ~74-82 tok/s.
-  "bolt":
-    name: "Nemotron 3.5 Bolt 74B-A9B · 128K · council member / second reviewer"
-    cmd: |
-      ${server} -m ${models}/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf
-      -md ${models}/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr-GGUF/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr.gguf
-      -ngld 99 --spec-type draft-lilicorr -c 131072 --device CUDA0,CUDA1 -ts 85,15 ${think32}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    capabilities: { tools: true, context: 131072 }
-
-  # --- candidates under test, Nov 23 2026 (scripts/agentic_eval.py, bench/agentic-eval.jsonl) ---
-  # Ornith-1.5-35B-A3B Q6_K (Qwen3.5-based MoE, ~3B active), both GPUs (auto-fit; a fixed -ts 78,22 ran out of memory on the 3090), 128K.
-  "ornith35":
-    name: "Ornith-1.5 35B-A3B Q6_K · 128K · council member / fallback implementer"
-    cmd: |
-      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
-      --host 127.0.0.1 --port ${PORT} -np 1 -fa on --jinja --metrics --no-webui
-      -m ${models}/Ornith-1.5-35B-A3B-GGUF/Ornith-1.5-35B-Q6_K.gguf
-      -c 131072 --device CUDA0,CUDA1 --fit on --fit-target 1024,512 ${kv8} ${qwen_thinking} ${think32}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters: *qwen_effort
-    capabilities: { tools: true, context: 131072 }
 
   # Strata engine (github.com/Niko1221/Strata), installed Nov 27 beside llama.cpp. Benchmarked Nov 28 (bench/SCORECARD.md).
   # Strata's own CLI is ~/.local/bin/strata; settings come from its saved launch profile (strata launch --preset inkling).
@@ -190,8 +113,9 @@ models:
 
   # Qwen4-35B-A3B (first open-weight Qwen4, Dec 4) on llama.cpp: 35B MoE / 3.8B active; the 11.5 GB Engram
   # (PLE n-gram table) is mmap'd from SSD on CPU; the MTP drafter is inside the GGUF. Needs llama.cpp b12969+
-  # (#33626) for the qwen4 pre-tokenizer, so this entry uses llama-b12992 directly; 'current' stays b12948 until
-  # the older models are re-run. Kept as the llama.cpp fallback: 'strata-qwen4' below is the same model, faster,
+  # (#33626) for the qwen4 pre-tokenizer. Dec 10: 'current' is b13146 for every llama.cpp entry (two Qwen4 MTP
+  # fixes, #33702/#33778): qwen4 here 134-153 t/s vs 127-135 on b12992 (bench/update-2026-12-10.md).
+  # Kept as the llama.cpp fallback: 'strata-qwen4' below is the same model, faster,
   # and it holds 256K where llama.cpp cannot (fit abort at 262144).
   # Dec 4 measurements (see BENCHMARKS.md): on the 3090 alone, 128K + q8_0 KV + MTP only fits with a smaller
   # compute buffer (-ub 256; the default 512 OOMs): 1800 t/s prompt, 127.6 t/s generation, 23.7 GB peak.
@@ -201,14 +125,19 @@ models:
   "qwen4":
     name: "Qwen4-35B-A3B IQ4_XS · 128K · 3090 + SSD engram · Qwen4 trial"
     cmd: >-
-      ${env.HOME}/factory/bin/llama.cpp/llama-b12992/llama-server
+      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on -ngl 99 --jinja --metrics --no-webui
       -m ${models}/Qwen4-35B-A3B-GGUF/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
       -c 131072 -ub 256 --device CUDA0 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
       --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b12992"]
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
     ttl: ${idle}
-    filters: *qwen_effort
+    filters: &qwen_effort
+      setParamsByID:
+        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_effort: low } }
+        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
+        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
+        "${MODEL_ID}:xhigh":  { chat_template_kwargs: { reasoning_effort: xhigh } }
     capabilities: { tools: true, context: 131072 }
 
   # The same Unsloth UD-IQ4_XS GGUFs on Strata's own engine (strata 0.2.27, engine strata-q4-lite 0.1.74),
@@ -217,6 +146,8 @@ models:
   # all 10240 experts on the 3090 (16.25 GiB) and adds a 928 MiB MTP drafter built from the BF16 mtp.* tensors.
   # Faster and roomier than the llama.cpp route (BENCHMARKS.md, Dec 4): 2750-3000 t/s prompt, 190-220 t/s generation,
   # 22.7 GB VRAM, ~31 GB RAM, and 256K fits (-c 262144) where llama.cpp aborts the fit. Load 44 s cold / 18 s warm.
+  # Dec 10: Strata 0.2.29 (engine 0.1.77); MTP layer rebuilt from Qwen's Dec 7 weights, then DFlash2 drafting
+  # chosen ("drafting": "dflash2" in the run config): 205-211 t/s vs 182-193 new MTP, 161-180 old MTP.
   # Run config installed by setup, edited to --max-context 262144 (backup of the 131072 version in
   # /tmp/opencode/strata-backup-20261204/). Thinking on, effort high, vision off: NVIDIA vision for Qwen4 is
   # untested in 0.2.27 and crashed on UD packages (#7905). Like the other Strata entries, reasoning_effort is
@@ -243,19 +174,13 @@ routing:
     settings:
       matrix:
         # Which models may be loaded at the same time. A model in no set runs alone.
-        # coder, coder-long and planner use both GPUs, so they always run alone. The Strata models use only the 3090,
+        # The Strata models and qwen4 use only the 3090,
         # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(coder-solo | strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4) & helper"
-          coder_alone: "coder"
-          long_alone: "coder-long"
-          planner_alone: "planner"
-          bolt_alone: "bolt"
-          ornith35_alone: "ornith35"
+          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4) & helper"
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
           strata_qwen4_alone: "strata-qwen4"
         evict_costs:
           helper: 1
-          coder: 3

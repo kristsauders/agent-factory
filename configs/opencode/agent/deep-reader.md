@@ -1,7 +1,7 @@
 ---
-description: Long-context reader (262K tokens). Use ONLY when a question needs more source than fits in the normal 128K context, e.g. reading a very large file, a long log, or many modules at once. It reads and answers; it does not edit. Slow to load, so do not use it for small lookups.
+description: Long-context reader (256K tokens, Qwen4 on Strata). Use ONLY when a question needs more source than fits in the normal 128K context, e.g. reading a very large file, a long log, or many modules at once. It reads and answers; it does not edit. Slow to load, so do not use it for small lookups.
 mode: subagent
-model: local/coder-long
+model: local/strata-qwen4
 permission:
   edit: deny
   webfetch: deny

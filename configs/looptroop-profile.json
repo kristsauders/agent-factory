@@ -1,7 +1,7 @@
 {
   "mainImplementer": "local/strata-qwen4",
   "mainImplementerVariant": "",
-  "councilMembers": "[\"local/strata-qwen4\", \"local/strata-flashnext\", \"local/strata-inkling\", \"local/ornith35\"]",
+  "councilMembers": "[\"local/strata-qwen4\", \"local/strata-flashnext\", \"local/strata-inkling\"]",
   "councilMemberVariants": "{}",
   "chatModel": "local/strata-qwen4",
   "chatModelVariant": "low",

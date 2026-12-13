@@ -2,17 +2,5 @@
   "helper-q4xl": [
     "unsloth/Qwen3.5-9B-GGUF",
     "Qwen3.5-9B-UD-Q4_K_XL.gguf"
-  ],
-  "bolt-24gb": [
-    "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-GGUF",
-    "NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB.gguf"
-  ],
-  "bolt-lilicorr": [
-    "nvidia/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr-GGUF",
-    "NVIDIA-Nemotron-3.5-Bolt-74B-A9B-24GB-LiLiCorr.gguf"
-  ],
-  "ornith35-q6": [
-    "ornith-ai/Ornith-1.5-35B-A3B-GGUF",
-    "Ornith-1.5-35B-Q6_K.gguf"
   ]
 }

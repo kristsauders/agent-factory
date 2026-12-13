@@ -155,3 +155,10 @@ max_tokens 1024) and a bare `--vision` (backup: state/strata-qwen4-runconfig.bak
 GPU reader on demand: starts with the first picture (warm-up 0.6 s, ~1.3 GB VRAM taken from the expert cache), a warm
 picture answers in 0.7 s, and it stops after ~2 min idle, giving the memory back. Test: red/blue PNG read correctly
 via llama-swap and via OpenCode (`-f`). OpenCode marks strata-qwen4 as image input (attachment + modalities).
+
+## 2026-12-10 stack update (Strata 0.2.29, Qwen4 Dec-7 MTP, DFlash2, llama.cpp b13146, llama-swap v280)
+
+strata-qwen4 now uses DFlash2 drafting: 206/205/211 t/s (explain/write/tool) vs 182/181/193 with the new MTP layer and
+161/166/180 with the old one; speed_probe 183 → 230 t/s. llama.cpp `current` → b13146 (qwen4 fallback 134-153 t/s vs
+127-135). Details, rollback paths and a pre-existing break (two-GPU llama.cpp entries OOM on the 2070 since Dec 6) in
+`bench/update-2026-12-10.md`.
