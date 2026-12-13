@@ -10,10 +10,13 @@ local = json.loads(json.dumps(src["provider"]["local"]))
 local["options"]["baseURL"] = "http://127.0.0.1:9292/v1"   # the container uses the docker bridge address instead
 cfg = {
     "$schema": "https://opencode.ai/config.json",
-    "model": src["model"], "small_model": src["small_model"], "default_agent": "build",
+    # no small_model: OpenCode 2 turns it into a fixed model for the title agent, and a title on another model than
+    # the chat's swaps the 3090 twice (~2.5 min on Flash-Next chats, Dec 13). Titles and summaries use the chat's model.
+    "model": src["model"], "default_agent": "build",
     "autoupdate": False, "share": "disabled", "enabled_providers": ["local"],
     "provider": {"local": local},
-    "agent": src.get("agent", {}),
+    "agent": {k: ({kk: vv for kk, vv in v.items() if kk != "model"} if k in ("title", "summary") else v)
+              for k, v in src.get("agent", {}).items()},
     # the sandboxed implementer's AGENTS.md is deliberately not injected here: host sessions read it on demand
     "instructions": [f"{H}/factory/configs/opencode-host/AGENTS.md", f"{H}/.local/share/private-notes/INDEX.md"],
     "permission": {
