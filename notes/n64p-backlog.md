@@ -116,3 +116,11 @@ Open item: the agent container has no PyYAML, and tests/test_spec_records.py (re
 the docs/specs records, so make test now dies at collection. I installed the PyYAML 6.0.5 wheel from PyPI into a temp
 dir in the container for this run only; nothing system-wide, image unchanged. Worth adding python3-yaml to
 container/Dockerfile, or having the setup bead install it as the test's own error message suggests.
+
+## 2026-12-15 — container image: PyYAML (follow-up to the entry above)
+Added `pyyaml` to the pip line in container/Dockerfile and bumped run.sh to factory-agents:4 (the :3 image is kept for
+rollback, nothing pruned). Rebuilt, restarted factory-agents (no ticket running), healthy. Verified inside: yaml 6.0.5,
+skyfield 1.49, and a full `make test` on a clean main checkout now PASSES with the official image, no PYTHONPATH hack.
+That also closes the open item above: the N64P-18 test gardening rewrote tests/test_spec_records.py, so the
+`assert checked` clean-checkout failure is gone. Committed as 0e29205 (Dockerfile + run.sh only; the uncommitted
+scripts/gen_host_opencode.py OpenRouter change from Dec 13 is not mine and was left alone).
