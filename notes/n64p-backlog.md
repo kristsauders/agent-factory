@@ -103,3 +103,16 @@ The assert has been in the file since N64P-4 (c321531); every merged ticket has 
 It contradicts the "make test ... from a clean checkout" acceptance line in the N64P-3/4/5 PRDs. Fix should keep the
 intent: byte-compare when .ticket/ is present, otherwise rely on the recorded-digest gate (skip, not vacuous pass).
 ROM bytes are unaffected: this is a host-test gate defect only.
+
+## 2026-12-15 — ROM for the next hardware test (operator)
+Built from origin/main cd99ddf (N64P-19). Local main was 8 commits behind origin (N64P-12 zoom, N64P-17 reference
+screenshots, N64P-18 test gardening, N64P-19 docs); fast-forwarded it. Since the zoom merge only measurement
+scaffolding was added (SMOKE_SCENE knob, checker scene support), so the default build is the zoom build.
+Gates: make test PASS (lint, vectors-check, pytest, test-c; render harness 183 checks 0 failures). make smoke PASS on
+all four scenes, no diff image kept. ROM 442,368 bytes, md5 cc4f4aef362b21fbe2ef7b2bbf699774, rebuilt after smoke to
+the same bytes. Archived as out/n64-planetarium-cd99ddf.z64; on the card as Homebrew/N64 Planetarium (N64P-12 zoom).z64.
+
+Open item: the agent container has no PyYAML, and tests/test_spec_records.py (rewritten by N64P-18) needs it to parse
+the docs/specs records, so make test now dies at collection. I installed the PyYAML 6.0.5 wheel from PyPI into a temp
+dir in the container for this run only; nothing system-wide, image unchanged. Worth adding python3-yaml to
+container/Dockerfile, or having the setup bead install it as the test's own error message suggests.
