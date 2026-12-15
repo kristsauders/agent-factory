@@ -1,0 +1,197 @@
+{
+ "date": "2026-12-15",
+ "profile": "/home/krists-auders/.local/share/strata/install/strata-qwen4-35b-a3b-ud-iq4_xs.json",
+ "phases": {
+  "host_idle_wait": {
+   "idle": true,
+   "gpu_util": 0,
+   "gpu_used_mib": 21692
+  },
+  "prod_stop": {
+   "serve_pids": [],
+   "engine_pids": [
+    1613171
+   ],
+   "gpu_freed": true,
+   "gpu_used_mib_after": 293
+  },
+  "arm1": {
+   "port": 18099,
+   "parallel": 1,
+   "ready": true,
+   "start_s": 32.0,
+   "gpu_used_mib_at_ready": 21636,
+   "server_context_length": 262144,
+   "warmup": {
+    "ttft_s": 0.09,
+    "tokens": 11,
+    "decode_tok_s": 0.0,
+    "wall": 0.15,
+    "prompt_tokens": 29,
+    "err": null
+   },
+   "solo_512": [
+    {
+     "ttft_s": 0.13,
+     "tokens": 512,
+     "decode_tok_s": 0.0,
+     "wall": 3.31,
+     "prompt_tokens": 41,
+     "err": null
+    },
+    {
+     "ttft_s": 0.13,
+     "tokens": 512,
+     "decode_tok_s": 0.0,
+     "wall": 2.76,
+     "prompt_tokens": 44,
+     "err": null
+    },
+    {
+     "ttft_s": 0.16,
+     "tokens": 512,
+     "decode_tok_s": 0.0,
+     "wall": 3.5,
+     "prompt_tokens": 47,
+     "err": null
+    }
+   ],
+   "solo_64k": {
+    "ttft_s": 16.45,
+    "tokens": 198,
+    "decode_tok_s": 0.0,
+    "wall": 17.7,
+    "prompt_tokens": 56300,
+    "err": null
+   },
+   "log_facts": {
+    "batch_slots": null,
+    "engine_argv_has_batch": false,
+    "slot_lines": [],
+    "expert_cache": [
+     "[strata] filling the GPU's expert cache (10240 experts, 16.25 GiB of VRAM) ..."
+    ],
+    "context": [
+     "ready: http://127.0.0.1:18099/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 262144 tokens, images on)"
+    ],
+    "gib_free_last": null
+   },
+   "gpu_used_mib_end": 21686
+  },
+  "arm2": {
+   "port": 18098,
+   "parallel": 2,
+   "ready": true,
+   "start_s": 102.0,
+   "gpu_used_mib_at_ready": 23386,
+   "server_context_length": 262144,
+   "warmup": {
+    "ttft_s": 0.13,
+    "tokens": 19,
+    "decode_tok_s": 0.0,
+    "wall": 0.22,
+    "prompt_tokens": 29,
+    "err": null
+   },
+   "conc_short": [
+    {
+     "per": [
+      {
+       "ttft_s": 0.43,
+       "tokens": 512,
+       "decode_tok_s": 0.0,
+       "wall": 6.01,
+       "prompt_tokens": 41,
+       "err": null
+      },
+      {
+       "ttft_s": 0.23,
+       "tokens": 512,
+       "decode_tok_s": 0.0,
+       "wall": 5.62,
+       "prompt_tokens": 44,
+       "err": null
+      }
+     ],
+     "aggregate_tok_s": 170.4,
+     "wall_s": 6.0
+    },
+    {
+     "per": [
+      {
+       "ttft_s": 0.3,
+       "tokens": 512,
+       "decode_tok_s": 0.0,
+       "wall": 5.37,
+       "prompt_tokens": 41,
+       "err": null
+      },
+      {
+       "ttft_s": 0.13,
+       "tokens": 512,
+       "decode_tok_s": 0.0,
+       "wall": 4.87,
+       "prompt_tokens": 44,
+       "err": null
+      }
+     ],
+     "aggregate_tok_s": 190.8,
+     "wall_s": 5.4
+    }
+   ],
+   "conc_24k": {
+    "per": [
+     {
+      "ttft_s": 13.59,
+      "tokens": 182,
+      "decode_tok_s": 0.0,
+      "wall": 14.94,
+      "prompt_tokens": 21589,
+      "err": null
+     },
+     {
+      "ttft_s": 6.1,
+      "tokens": 135,
+      "decode_tok_s": 0.0,
+      "wall": 10.71,
+      "prompt_tokens": 21593,
+      "err": null
+     }
+    ],
+    "aggregate_tok_s": 21.2,
+    "wall_s": 14.9
+   },
+   "solo_after_concurrent": {
+    "ttft_s": 0.24,
+    "tokens": 512,
+    "decode_tok_s": 0.0,
+    "wall": 3.62,
+    "prompt_tokens": 47,
+    "err": null
+   },
+   "log_facts": {
+    "batch_slots": null,
+    "engine_argv_has_batch": false,
+    "slot_lines": [],
+    "expert_cache": [
+     "[strata] done: 512 tokens in 5 s (102.1 tok/s) (length, cancel=False), expert cache 99.9% hit",
+     "[strata] done: 135 tokens in 11 s (29.9 tok/s) (stop, cancel=False), expert cache 100.0% hit",
+     "[strata] done: 182 tokens in 15 s (157.2 tok/s) (stop, cancel=False), expert cache 99.8% hit"
+    ],
+    "context": [
+     "ready: http://127.0.0.1:18098/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 262144 tokens, images on)"
+    ],
+    "gib_free_last": null
+   },
+   "gpu_used_mib_end": 24116
+  }
+ },
+ "strata_version": "strata 0.2.29 (build 0.1.78; python 3.12.15 at /home/krists-auders/.local/share/strata/components/control/0.1.78/python/bin/python3.12)",
+ "total_s": 234.3,
+ "prod_reloaded": {
+  "ok": true,
+  "load_and_answer_s": 26.4,
+  "reply": ""
+ },
+ "gpu_final_mib": 21636
+}
