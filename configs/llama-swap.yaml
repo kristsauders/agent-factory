@@ -152,6 +152,10 @@ models:
   # /tmp/opencode/strata-backup-20261204/). Thinking on, effort high, vision off: NVIDIA vision for Qwen4 is
   # untested in 0.2.27 and crashed on UD packages (#7905). Like the other Strata entries, reasoning_effort is
   # clamped to no_think | high | max, so :low/:medium/:high all land on "high".
+  # Dec 15: "parallel": 2 added to the run config (backup in /tmp/opencode/strata-backup-20261215/): two batch
+  # slots, each with its own DFlash2 drafter; expert cache 9561/10240 pairs, ~1.2 GiB VRAM headroom, cold load
+  # 32 s -> 102 s. No solo speed change; concurrent requests (subagents, parallel chats) no longer queue
+  # (bench/update-2026-12-15-parallel-slots.md).
   "strata-qwen4":
     name: "Qwen4-35B-A3B UD-IQ4_XS on Strata q4-lite · 256K · 3090 + RAM engram · Qwen4 route"
     cmd: >-
