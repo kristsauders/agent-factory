@@ -43,7 +43,9 @@ ENV N64_INST=/opt/libdragon PATH=/opt/libdragon/bin:$PATH
 RUN git clone --filter=blob:none https://github.com/DragonMinded/libdragon.git /opt/libdragon-src \
     && cd /opt/libdragon-src && git checkout -q $LIBDRAGON_SHA \
     && make -j"$(nproc)" install && make -j"$(nproc)" tools-install
-RUN pip3 install --no-cache-dir --break-system-packages skyfield==1.49 numpy pytest-xdist ruff==0.14.5
+# PyYAML is not astronomy: tests/test_spec_records.py parses the docs/specs records with it, and without it
+# `make test` in repos/n64-planetarium dies at collection (found 2026-12-15 building the N64P-12 ROM).
+RUN pip3 install --no-cache-dir --break-system-packages skyfield==1.49 numpy pytest-xdist ruff==0.14.5 pyyaml
 # ares runtime (its N64 RDP is paraLLEl-RDP: needs Vulkan, here Mesa lavapipe) plus a headless display and screenshot tools for `make smoke`: run ares under Xvfb (Mesa llvmpipe for GL),
 # grab the window with ImageMagick `import`, compare with `compare`/`convert`.
 COPY --from=ares /opt/ares /opt/ares
