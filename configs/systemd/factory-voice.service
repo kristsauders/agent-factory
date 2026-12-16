@@ -1,0 +1,12 @@
+[Unit]
+Description=Voice page for OpenCode (hold-to-talk: Whisper in, Kokoro out via speaches) on 127.0.0.1:8097; LAN HTTPS at https://192.168.202.132:9444 via Caddy
+After=opencode-v2.service speaches.service
+
+[Service]
+WorkingDirectory=%h/factory/voice
+ExecStart=%h/factory/state/voice-venv/bin/uvicorn server:app --host 127.0.0.1 --port 8097 --ws-max-size 33554432
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

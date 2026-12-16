@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voice</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1f; --muted:#6e6e73; --line:#e3e1dc; --accent:#2f6f5e; --accent-ink:#fff; --you:#e8efe9; --warn:#a14a1a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161616; --card:#1f1f1f; --ink:#ececec; --muted:#9a9a9a; --line:#2e2e2e; --accent:#5fb39b; --accent-ink:#0f1a17; --you:#23302b; --warn:#e08a5a; } }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { display:flex; flex-direction:column; max-width:760px; margin:0 auto; padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
+  header { display:flex; align-items:center; gap:8px; padding:12px 0; }
+  header h1 { font-size:17px; margin:0; flex:1; font-weight:600; }
+  header .meta { color:var(--muted); font-size:13px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:7px 12px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  #log { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:6px 2px 12px; }
+  .msg { padding:10px 13px; border-radius:14px; max-width:90%; white-space:pre-wrap; word-wrap:break-word; }
+  .you { align-self:flex-end; background:var(--you); }
+  .bot { align-self:flex-start; background:var(--card); border:1px solid var(--line); }
+  .bot a { color:var(--accent); word-break:break-all; }
+  .note { align-self:center; color:var(--muted); font-size:13px; }
+  .err { align-self:center; color:var(--warn); font-size:13px; }
+  .perm { align-self:flex-start; background:var(--card); border:1px solid var(--warn); border-radius:14px; padding:10px 13px; }
+  .perm .btns { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  #status { min-height:22px; color:var(--muted); font-size:14px; text-align:center; }
+  #controls { display:flex; align-items:center; gap:10px; padding:10px 0 14px; }
+  #talk { flex:none; width:84px; height:84px; border-radius:50%; border:none; background:var(--accent); color:var(--accent-ink); font-weight:600; font-size:15px; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #talk.rec { background:#c0392b; color:#fff; transform:scale(1.06); }
+  #side { flex:1; display:flex; flex-direction:column; gap:8px; }
+  #textrow { display:flex; gap:8px; }
+  #text { flex:1; font:inherit; padding:8px 11px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  #hint { color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Voice</h1>
+  <span class="meta" id="meta"></span>
+  <button id="new" title="Start a new conversation">New chat</button>
+</header>
+<div id="log"></div>
+<div id="status">Connecting…</div>
+<div id="controls">
+  <button id="talk" aria-label="Hold to talk">Hold<br>to talk</button>
+  <div id="side">
+    <div id="textrow">
+      <input id="text" placeholder="Or type here and press Enter" autocomplete="off">
+      <button id="stop" disabled>Stop</button>
+    </div>
+    <div id="hint">Hold the button (or the space bar) while you talk, then let go. Talking again cuts off the reply.</div>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const log = $("log"), statusEl = $("status"), talk = $("talk"), stopBtn = $("stop"), textIn = $("text");
+let ws, busy = false, current = null, stream = null, recorder = null, chunks = [], recStart = 0;
+let audioCtx = null, playQueue = [], playing = null, nextAt = 0;
+
+function add(cls, text) {
+  const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+function note(text, cls = "note") { const d = document.createElement("div"); d.className = cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; }
+function linkify(el) {
+  if (!el || el.dataset.linked) return; el.dataset.linked = "1";
+  const text = el.textContent; el.textContent = "";
+  for (const part of text.split(/(https?:\/\/[^\s)>\]]+)/)) {
+    if (/^https?:\/\//.test(part)) { const a = document.createElement("a"); a.href = part; a.textContent = part; a.target = "_blank"; a.rel = "noopener"; el.appendChild(a); }
+    else el.appendChild(document.createTextNode(part));
+  }
+}
+function setBusy(b) { busy = b; stopBtn.disabled = !b && !playing; }
+function status(t) { statusEl.textContent = t || ""; }
+
+// ---------- audio out: play the WAV sentences back to back ----------
+function ctx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+async function enqueueAudio(buf) {
+  try {
+    const c = ctx(), audio = await c.decodeAudioData(buf);
+    const src = c.createBufferSource(); src.buffer = audio; src.connect(c.destination);
+    const at = Math.max(c.currentTime + 0.03, nextAt);
+    src.start(at); nextAt = at + audio.duration;
+    playQueue.push(src); playing = true; stopBtn.disabled = false;
+    src.onended = () => { playQueue = playQueue.filter((s) => s !== src); if (!playQueue.length) { playing = null; if (!busy) stopBtn.disabled = true; } };
+  } catch (e) { console.warn("audio decode failed", e); }
+}
+function silence() { for (const s of playQueue) { try { s.stop(); } catch {} } playQueue = []; playing = null; nextAt = 0; }
+
+// ---------- connection ----------
+function connect() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws`); ws.binaryType = "arraybuffer";
+  ws.onopen = () => ws.send(JSON.stringify({ type: "hello", session: localStorage.getItem("voiceSession") }));
+  ws.onclose = () => { status("Disconnected. Reconnecting…"); setBusy(false); setTimeout(connect, 1500); };
+  ws.onmessage = (ev) => {
+    if (ev.data instanceof ArrayBuffer) { enqueueAudio(ev.data); return; }
+    const m = JSON.parse(ev.data);
+    switch (m.type) {
+      case "ready":
+        $("meta").textContent = `${m.agent} · ${m.voice} · ${m.speed}×`;
+        status(m.session ? "Continuing your last voice chat." : "Ready."); break;
+      case "session":
+        if (m.id) localStorage.setItem("voiceSession", m.id); else { localStorage.removeItem("voiceSession"); log.innerHTML = ""; note("New chat."); }
+        break;
+      case "history":
+        log.innerHTML = "";
+        for (const it of m.items) { const d = add(it.role, it.text); if (it.role === "bot") linkify(d); }
+        break;
+      case "status": status(m.text); break;
+      case "you": add("you", m.text); current = null; setBusy(true); break;
+      case "delta":
+        if (!current || current.dataset.id !== m.id) { current = add("bot", ""); current.dataset.id = m.id; }
+        current.textContent += m.text; log.scrollTop = log.scrollHeight; break;
+      case "break": linkify(current); current = null; break;
+      case "tool": note(`Using ${m.name}`); current = null; break;
+      case "permission": showPermission(m); break;
+      case "permission_done": document.querySelectorAll(`[data-perm="${m.id}"] button`).forEach((b) => (b.disabled = true)); break;
+      case "error": note(m.text, "err"); break;
+      case "done": setBusy(false); linkify(current); current = null; if (m.outcome === "stopped") note("Stopped."); break;
+    }
+  };
+}
+function showPermission(m) {
+  const d = document.createElement("div"); d.className = "perm"; d.dataset.perm = m.id;
+  d.textContent = `Permission needed: ${m.action}${m.what ? " — " + m.what : ""}`;
+  const btns = document.createElement("div"); btns.className = "btns";
+  for (const [label, decision] of [["Allow once", "once"], ["Always allow", "always"], ["Reject", "reject"]]) {
+    const b = document.createElement("button"); b.textContent = label;
+    b.onclick = () => { ws.send(JSON.stringify({ type: "permission", id: m.id, decision })); btns.querySelectorAll("button").forEach((x) => (x.disabled = true)); };
+    btns.appendChild(b);
+  }
+  d.appendChild(btns); log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+
+// ---------- audio in: hold to talk ----------
+async function startRec() {
+  if (recorder) return;
+  ctx(); silence();
+  if (busy) ws.send(JSON.stringify({ type: "stop" }));
+  try {
+    if (!stream) stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) { status("Microphone blocked: " + e.message); return; }
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+  recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined); chunks = [];
+  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  recorder.onstop = async () => {
+    const blob = new Blob(chunks, { type: recorder.mimeType }); recorder = null; talk.classList.remove("rec");
+    if (Date.now() - recStart < 400) { status("Hold the button while you talk."); return; }
+    ws.send(await blob.arrayBuffer()); setBusy(true);
+  };
+  recorder.start(); recStart = Date.now(); talk.classList.add("rec"); status("Listening…");
+}
+function stopRec() { if (recorder && recorder.state === "recording") recorder.stop(); }
+
+talk.addEventListener("pointerdown", (e) => { e.preventDefault(); talk.setPointerCapture(e.pointerId); startRec(); });
+talk.addEventListener("pointerup", stopRec);
+talk.addEventListener("pointercancel", stopRec);
+document.addEventListener("keydown", (e) => { if (e.code === "Space" && document.activeElement !== textIn && !e.repeat) { e.preventDefault(); startRec(); } });
+document.addEventListener("keyup", (e) => { if (e.code === "Space" && document.activeElement !== textIn) { e.preventDefault(); stopRec(); } });
+stopBtn.onclick = () => { silence(); ws.send(JSON.stringify({ type: "stop" })); stopBtn.disabled = true; };
+$("new").onclick = () => { silence(); ws.send(JSON.stringify({ type: "new" })); };
+textIn.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && textIn.value.trim()) { ctx(); silence(); ws.send(JSON.stringify({ type: "text", text: textIn.value })); textIn.value = ""; }
+});
+connect();
+</script>
+</body>
+</html>
