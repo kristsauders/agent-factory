@@ -24,3 +24,6 @@
 {"model": "strata-inkling", "load_s": 30.4, "prompt_tokens": 9915, "prompt_tps": 1441.0, "gen_tokens": 400, "gen_tps": 62.0, "date": "20261210"}
 {"model": "strata-qwen4", "load_s": 107.0, "prompt_tokens": 7914, "prompt_tps": 3419.8, "gen_tokens": 400, "gen_tps": 229.8, "date": "20261210"}
 {"model": "qwen4", "load_s": 22.8, "prompt_tokens": 7914, "prompt_tps": 1905.5, "gen_tokens": 400, "gen_tps": 136.4, "date": "20261210"}
+{"model": "strata-qwen4", "load_s": 0.4, "prompt_tokens": 7914, "prompt_tps": 2830.5, "gen_tokens": 400, "gen_tps": 91.3, "date": "20261216"}
+{"model": "strata-qwen4", "load_s": 0.1, "prompt_tokens": 7914, "prompt_tps": 83468.2, "gen_tokens": 400, "gen_tps": 206.8, "date": "20261216"}
+{"model": "strata-qwen4", "load_s": 0.1, "prompt_tokens": 7914, "prompt_tps": 100986.4, "gen_tokens": 400, "gen_tps": 210.1, "date": "20261216"}
