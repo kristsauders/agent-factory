@@ -17,8 +17,10 @@ cfg = {
     # cannot stay loaded beside the main one and every pinned agent meant a swap. Subagents defined in agent/*.md
     # (architect, reviewer, ...) keep their own models.
     "model": "local/strata-qwen4", "default_agent": "build",
-    "autoupdate": False, "share": "disabled", "enabled_providers": ["local"],
-    "provider": {"local": local},
+    "autoupdate": False, "share": "disabled", "enabled_providers": ["local", "openrouter"],
+    # OpenRouter (host only, Dec 13): the key lives in a private file (mode 600) outside the repo, read via {file:}
+    "provider": {"local": local,
+                 "openrouter": {"options": {"apiKey": "{file:" + f"{H}/.config/opencode/openrouter.key" + "}"}}},
     "agent": {k: {kk: vv for kk, vv in v.items() if kk != "model"}
                  | ({"description": "Everyday use (web lookups, small edits, machine tweaks): the chat's model at low "
                                     "reasoning effort, for faster turns."} if k == "quick" else {})
