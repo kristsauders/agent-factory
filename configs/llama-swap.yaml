@@ -172,6 +172,30 @@ models:
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 262144 }
 
+  # Mistral 5 Nano ("NemoChonk Nano 95B-A7B", Dec 2026) trial on llama.cpp: 95.2B MoE / 6.7B active, hybrid
+  # GDN-SSM + DSA sparse attention (only ~10 of 40 layers keep KV), 1M ctx claimed. Needs llama.cpp b13448+
+  # (#35028), so this entry uses the llama-b13499 build dir directly, not 'current'. 53.4 GB Unsloth UD-Q4_K_XL
+  # (dynamic quant, near-lossless KLD, unsloth's pick for 64 GB machines). 3090 holds the non-expert weights plus
+  # the last 12 layers of experts; --n-cpu-moe 28 keeps the first 28 layers' experts in RAM (~35 GB). Decode is
+  # RAM-bandwidth-bound: expect ~15-25 t/s, well under the Strata route (~70 t/s on a 3090) that PR #10138 will
+  # bring; this entry is for a quality trial only. 64K context: KV is small (sparse attention) but no need for more.
+  # Reasoning effort is low | high | max on this model (no medium/xhigh).
+  "nemo-nano":
+    name: "Mistral 5 Nano 95B UD-Q4_K_XL · 64K · 3090 + RAM experts · quality trial"
+    cmd: >-
+      ${env.HOME}/factory/bin/llama.cpp/llama-b13499/llama-server
+      --host 127.0.0.1 --port ${PORT} -np 1 -fa on -ngl 99 --jinja --metrics --no-webui
+      -m ${models}/NemoChonk-Nano-95B-GGUF/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf
+      -c 65536 --device CUDA0 --n-cpu-moe 28 ${kv8}
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b13499"]
+    ttl: ${idle}
+    filters:
+      setParamsByID:
+        "${MODEL_ID}:low":  { chat_template_kwargs: { reasoning_effort: low } }
+        "${MODEL_ID}:high": { chat_template_kwargs: { reasoning_effort: high } }
+        "${MODEL_ID}:max":  { chat_template_kwargs: { reasoning_effort: max } }
+    capabilities: { tools: true, context: 65536 }
+
 routing:
   router:
     use: matrix
@@ -181,10 +205,11 @@ routing:
         # The Strata models and qwen4 use only the 3090,
         # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4) & helper"
+          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4 | nemo-nano) & helper"
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
           strata_qwen4_alone: "strata-qwen4"
+          nemo_nano_alone: "nemo-nano"
         evict_costs:
           helper: 1

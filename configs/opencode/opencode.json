@@ -184,6 +184,27 @@
               "reasoning_effort": "xhigh"
             }
           }
+        },
+        "nemo-nano": {
+          "name": "nemo-nano · Mistral 5 Nano 95B-A7B UD-Q4_K_XL on llama.cpp b13499 · 64K (3090 + RAM experts) · quality trial",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 65536,
+            "output": 16384
+          },
+          "variants": {
+            "low": {
+              "reasoning_effort": "low"
+            },
+            "high": {
+              "reasoning_effort": "high"
+            },
+            "max": {
+              "reasoning_effort": "max"
+            }
+          }
         }
       }
     }
