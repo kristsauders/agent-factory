@@ -162,3 +162,31 @@ strata-qwen4 now uses DFlash2 drafting: 206/205/211 t/s (explain/write/tool) vs 
 161/166/180 with the old one; speed_probe 183 → 230 t/s. llama.cpp `current` → b13146 (qwen4 fallback 134-153 t/s vs
 127-135). Details, rollback paths and a pre-existing break (two-GPU llama.cpp entries OOM on the 2070 since Dec 6) in
 `bench/update-2026-12-10.md`.
+
+## 2026-12-19 Mistral 5 Nano trial (nemo-nano, llama.cpp b13499)
+
+Unsloth UD-Q4_K_XL of NemoChonk Nano 95B-A7B (Mistral 5 Nano preview), 53.4 GB, from
+`unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF`. Quality-trial entry, not the daily driver: the Strata route
+(PR #10138, still open/draft as of this morning; benchmarks ~70 t/s decode on a single 3090) is expected to
+land within days and will be much faster on this box.
+
+Setup: needs llama.cpp b13448+ (#35028); built b13499 at `~/llama.cpp` against a user-space CUDA 12.9 toolkit
+(assembled from NVIDIA redist tarballs + pip wheels, no system packages) at `bin/cuda-toolkit`; installed to
+`bin/llama.cpp/llama-b13499/`. The GGUF has no MTP tensors, so no speculative decoding on this route.
+
+Config: 3090 holds non-expert weights + the last 12 layers of routed experts; `--n-cpu-moe 28` keeps the first
+28 layers' experts in RAM (~35 GB). 64K context (`-c 65536`), q8 KV, FA on, `-ngl 99`, `--device CUDA0`.
+Cold load ~53-58 s (evict + 53 GB from NVMe). No swap growth during generation.
+
+Measured (single request per state, temperature 0):
+- steady-state decode ~9-15 t/s (268-token reply ~30 s after load; 3000-token reply ~200 s of generation).
+  RAM-bandwidth-bound: ~4.7B active params/token from DDR4. First tokens after load are slower (lazy page-in
+  of expert pages from the mmap'd file): a 34-token reply right after load averaged ~2.7 t/s.
+- Quality spot-checks: thorough structured explanation of Rayleigh scattering (well-formed markdown, correct);
+  bat-and-ball correct ($0.05) with `:high`. Reasoning is verbose in plain mode (~10K chars of thinking for a
+  3000-token budget, hit finish=length mid-answer); OpenCode's 16,384 output limit should cover most replies,
+  but `:low`/`:high`/`:max` suffixes (reasoning_effort low|high|max) are there to tune it.
+
+Routing: joins the `with_helper` set, own `nemo_nano_alone` set (evicts the Strata models and qwen4 on the
+3090, and vice versa; they cannot coexist in 24 GB). Registered in both OpenCides as `local/nemo-nano`
+(variants low/high/max, 64K ctx / 16K out, no vision: the unsloth repo's mmproj was not downloaded).
