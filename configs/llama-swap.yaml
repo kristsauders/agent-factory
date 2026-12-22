@@ -242,6 +242,28 @@ models:
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 131072 }
 
+  # Mistral 5 Nano NemoChonk-Nano-95B-A7B on the Strata engine (strata 0.2.38, engine strata-nemochonk),
+  # installed Dec 22: Strata's own Ultra pack (47.2 GiB .strata, experts at 4.25-bit MXFP4, the quality build)
+  # + DMTP5 Fast Partial-MTP drafter (1.07 GiB, --mtp on; 0.31-0.34 GiB VRAM, Ampere 24 GB+ is a verified
+  # winning class) + Vision shard (1.74 GiB, CPU-side encoder keeps ~2 GiB VRAM for hot experts). The shipped
+  # engine reads .strata packs only (the 53.4 GB UD-Q4_K_XL GGUFs stay on the nemo-nano llama.cpp trial).
+  # The engine re-plans its memory tier at every start from the RAM/VRAM free then: qwen4 is evicted first
+  # (~52 GB RAM + 24 GiB VRAM free), so the install-time "does not fit" words are stale, not the runtime plan.
+  # Reasoning effort is low | high | max on this model (no medium/xhigh). Measured: see BENCHMARKS.md.
+  "strata-nemochonk":
+    name: "Mistral 5 Nano NemoChonk 95B-A7B Ultra on Strata · 128K · DMTP5 MTP + vision · 3090 + RAM"
+    cmd: >-
+      ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-nemochonk-ultra.json
+      --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    checkEndpoint: /v1/models
+    ttl: ${idle}
+    filters:
+      setParamsByID:
+        "${MODEL_ID}:low":  { reasoning_effort: low }
+        "${MODEL_ID}:high": { reasoning_effort: high }
+        "${MODEL_ID}:max":  { reasoning_effort: max }
+    capabilities: { tools: true, context: 131072 }
+
 routing:
   router:
     use: matrix
@@ -251,7 +273,7 @@ routing:
         # The Strata models and qwen4 use only the 3090,
         # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4 | nemo-nano | muse-glimmer | strata-glimmer) & helper"
+          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4 | nemo-nano | muse-glimmer | strata-glimmer | strata-nemochonk) & helper"
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
@@ -259,5 +281,6 @@ routing:
           nemo_nano_alone: "nemo-nano"
           muse_glimmer_alone: "muse-glimmer"
           strata_glimmer_alone: "strata-glimmer"
+          strata_nemochonk_alone: "strata-nemochonk"
         evict_costs:
           helper: 1

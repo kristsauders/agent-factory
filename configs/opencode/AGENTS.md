@@ -44,6 +44,7 @@ tell which model you are, assume the smallest reply limit, 8,192 tokens.
 | `local/nemo-nano` | 64K tokens | 16,384 tokens |
 | `local/muse-glimmer` | 128K tokens | 32,000 tokens |
 | `local/strata-glimmer` | 128K tokens | 32,000 tokens |
+| `local/strata-nemochonk` | 128K tokens | 16,384 tokens |
 <!-- limits:end -->
 
 ## When to escalate

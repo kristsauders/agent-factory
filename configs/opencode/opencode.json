@@ -270,6 +270,37 @@
               "text"
             ]
           }
+        },
+        "strata-nemochonk": {
+          "name": "strata-nemochonk · Mistral 5 Nano NemoChonk 95B-A7B Ultra on Strata · 128K · DMTP5 MTP + vision (3090 + RAM)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 16384
+          },
+          "variants": {
+            "low": {
+              "reasoning_effort": "low"
+            },
+            "high": {
+              "reasoning_effort": "high"
+            },
+            "max": {
+              "reasoning_effort": "max"
+            }
+          },
+          "attachment": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
         }
       }
     }
