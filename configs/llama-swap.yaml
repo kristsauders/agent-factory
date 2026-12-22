@@ -222,6 +222,26 @@ models:
         "${MODEL_ID}:xhigh": { chat_template_kwargs: { reasoning_effort: xhigh } }
     capabilities: { tools: true, context: 131072 }
 
+  # Muse Glimmer 1.5 30B on the Strata engine (strata 0.2.38, engine strata-glimmer 0.1.90), installed Dec 22
+  # from the SAME Meta INT4-Q4_K GGUFs as the llama.cpp trial above: strata install --family glimmer
+  # --model INT4-Q4_K --gguf-dir ... --vision yes --no-start. DFlash-2 drafting via the shipped drafter GGUF
+  # (--draft), 128K ctx, lazy GPU vision (projector loads only when a picture arrives). Run config:
+  # ~/.local/share/strata/install/strata-glimmer-int4-q4_k.json. Measured: see BENCHMARKS.md.
+  "strata-glimmer":
+    name: "Muse Glimmer 1.5 30B INT4-Q4_K on Strata glimmer · 128K · DFlash-2 + vision · 3090 full GPU"
+    cmd: >-
+      ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-glimmer-int4-q4_k.json
+      --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    checkEndpoint: /v1/models
+    ttl: ${idle}
+    filters:
+      setParamsByID:
+        "${MODEL_ID}:low":    { reasoning_effort: low }
+        "${MODEL_ID}:medium": { reasoning_effort: medium }
+        "${MODEL_ID}:high":   { reasoning_effort: high }
+        "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
+    capabilities: { tools: true, context: 131072 }
+
 routing:
   router:
     use: matrix
@@ -231,12 +251,13 @@ routing:
         # The Strata models and qwen4 use only the 3090,
         # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4 | nemo-nano | muse-glimmer) & helper"
+          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4 | nemo-nano | muse-glimmer | strata-glimmer) & helper"
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
           strata_qwen4_alone: "strata-qwen4"
           nemo_nano_alone: "nemo-nano"
           muse_glimmer_alone: "muse-glimmer"
+          strata_glimmer_alone: "strata-glimmer"
         evict_costs:
           helper: 1

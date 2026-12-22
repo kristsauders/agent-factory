@@ -236,6 +236,40 @@
               "text"
             ]
           }
+        },
+        "strata-glimmer": {
+          "name": "strata-glimmer · Muse Glimmer 1.5 30B INT4-Q4_K on Strata glimmer · 128K · DFlash-2 + vision (3090 full GPU)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
+          "variants": {
+            "low": {
+              "reasoning_effort": "low"
+            },
+            "medium": {
+              "reasoning_effort": "medium"
+            },
+            "high": {
+              "reasoning_effort": "high"
+            },
+            "xhigh": {
+              "reasoning_effort": "xhigh"
+            }
+          },
+          "attachment": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
         }
       }
     }
