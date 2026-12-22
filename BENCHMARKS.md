@@ -245,5 +245,10 @@ Dec 18 coordinator decision measured drafting net slower on every device tested.
 flip back with `strata install --family nemochonk --model Ultra --mtp on` if a future engine enables Fast
 Partial-MTP on Ampere.
 
+Plain start verified after the flip (same day): load 68.8 s (was 87.2 s with the drafter), decode 68.1 t/s
+on a 128-token test (was 63.5 with it), and the freed VRAM grew the expert pool to 17.03 GiB / 5355 hot
+slots (37 % residency vs 35 %). The drafter was pure overhead here. Note: the "speculative decode on"
+startup line also prints on plain starts, so it is not evidence of the drafter being active.
+
 Routing: `strata_nemochonk_alone` set, in `with_helper`. Registered `local/strata-nemochonk` (variants
 low/high/max, 128K ctx / 16K out, image input).
