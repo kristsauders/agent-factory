@@ -190,3 +190,60 @@ Measured (single request per state, temperature 0):
 Routing: joins the `with_helper` set, own `nemo_nano_alone` set (evicts the Strata models and qwen4 on the
 3090, and vice versa; they cannot coexist in 24 GB). Registered in both OpenCides as `local/nemo-nano`
 (variants low/high/max, 64K ctx / 16K out, no vision: the unsloth repo's mmproj was not downloaded).
+
+## 2026-12-22 Strata 0.2.38 update; strata-glimmer and strata-nemochonk routes
+
+Strata 0.2.29 → 0.2.38 (control 0.1.90, q4_lite engine 0.1.77 → 0.1.89). The updater refuses while any
+strata serve holds the activity lease, so the update ran from a detached script that stopped llama-swap
+first (30 s grace), ran `strata update --yes` twice, restored, warmed up. strata-qwen4 reloaded fine on the
+new components (DFlash2 drafting, draft_n 10).
+
+### strata-glimmer (Muse Glimmer 1.5 30B on the Strata glimmer engine)
+
+The existing `models/Muse-Glimmer-1.5-30B-GGUF/INT4-Q4_K` files (main + DFlash-2 drafter + mmproj) matched
+Strata's META_FILES pins exactly, so the install adopted them, zero download. Engine strata-glimmer 0.1.90,
+128K ctx, lazy GPU vision. Run config `~/.local/share/strata/install/strata-glimmer-int4-q4_k.json`.
+
+Measured via llama-swap (canary + 256-token speed test, qwen4 evicted, nothing else on the 3090):
+- Load ~35 s request-to-first-token. Canary (16 tok): prefill 324.7 t/s, decode 61.0 t/s, DFlash-2
+  acceptance 11/29 (38 %).
+- Speed test (256 tok): prefill 207.1 t/s, decode 36.1 t/s; drafts 155/1454 accepted (10.7 %). Decode
+  decayed 47 → 36 t/s over the run.
+- VRAM 19.4 GB, ~116 W (cap 200 W). `:xhigh` variant OK.
+- llama.cpp baseline (same files, Dec 20): 1412 tok @ 57.6 t/s with 27.6 % draft acceptance; 2000-token
+  sustained run 41.5 t/s. So the Strata route is same ballpark but a bit slower on longer generations,
+  mainly lower DFlash-2 acceptance. The llama.cpp `muse-glimmer` trial stays the faster glimmer option.
+
+Routing: `strata_glimmer_alone` set, in `with_helper`. Registered `local/strata-glimmer` (variants
+low/medium/high/xhigh, 128K ctx / 32K out, image input).
+
+### strata-nemochonk (NemoChonk Nano 95B-A7B Ultra on the Strata nemochonk engine)
+
+The shipped engine reads Strata `.strata` packs only (it rejects the 53.4 GB UD-Q4_K_XL GGUFs, which stay
+on the nemo-nano llama.cpp trial above). Installed Strata's own Ultra pack (47.2 GiB, experts at 4.25-bit
+MXFP4) + Vision shard (1.74 GiB, CPU-side encoder), engine strata-nemochonk 0.1.88, 128K ctx. ~50 GiB
+download at ~360 MB/s. Run config `~/.local/share/strata/install/strata-nemochonk-ultra.json`.
+
+The engine re-plans its memory tier at every start from the RAM/VRAM free then. With qwen4 evicted it ran
+hybrid: trunk 4.33 GiB VRAM + 5003-expert hot pool 15.95 GiB VRAM + 42.17 GiB pinned RAM (GPU 22.19 of
+23.56 GiB, load 87.2 s). The install-time "does not fit / nvme" plan words were computed with qwen4 loaded
+and are stale, not the runtime plan.
+
+Measured via llama-swap (qwen4 evicted, ~111 W):
+- Speed test (256 tok): decode 63.5 t/s, prefill 66.5 t/s, expert cache 88.9 % hit. Canary (16 tok):
+  decode 59.5 t/s, cache 77.4 %. `:max` variant OK; reasoning effort defaults to high (low | high | max).
+- Load ~90-97 s request-to-first-token. VRAM 23.3 of 23.6 GiB.
+- Context: the published single-3090 numbers for this model (72.5 base / 96.35 MTP t/s) are the community
+  PR engine reading GGUFs at PL 280 W, a different route; our 200 W cap was not the limiter here (111 W draw).
+- RAM caveat: needs ~42 GiB pinned, so it evicts strata-qwen4 (~40 GB) and wants the machine to itself;
+  closing WoW/Roon gives headroom. Compact 35.5 GiB pack is the fallback if RAM gets tight.
+
+MTP: tested and OFF. The DMTP5 drafter (1.07 GiB shard, kept on disk) loads (512/512 experts, 1098 MiB
+delta) and the engine prints "speculative decode on", but it drafted zero tokens across all test requests
+(draft_n 0/0). The engine's own arch table says "drafting default off" for sm_86 (the 3090), and Strata's
+Dec 18 coordinator decision measured drafting net slower on every device tested. Reinstalled `--mtp off`;
+flip back with `strata install --family nemochonk --model Ultra --mtp on` if a future engine enables Fast
+Partial-MTP on Ampere.
+
+Routing: `strata_nemochonk_alone` set, in `with_helper`. Registered `local/strata-nemochonk` (variants
+low/high/max, 128K ctx / 16K out, image input).

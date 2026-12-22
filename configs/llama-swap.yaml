@@ -244,14 +244,17 @@ models:
 
   # Mistral 5 Nano NemoChonk-Nano-95B-A7B on the Strata engine (strata 0.2.38, engine strata-nemochonk),
   # installed Dec 22: Strata's own Ultra pack (47.2 GiB .strata, experts at 4.25-bit MXFP4, the quality build)
-  # + DMTP5 Fast Partial-MTP drafter (1.07 GiB, --mtp on; 0.31-0.34 GiB VRAM, Ampere 24 GB+ is a verified
-  # winning class) + Vision shard (1.74 GiB, CPU-side encoder keeps ~2 GiB VRAM for hot experts). The shipped
-  # engine reads .strata packs only (the 53.4 GB UD-Q4_K_XL GGUFs stay on the nemo-nano llama.cpp trial).
+  # + Vision shard (1.74 GiB, CPU-side encoder keeps ~2 GiB VRAM for hot experts). The shipped engine reads
+  # .strata packs only (the 53.4 GB UD-Q4_K_XL GGUFs stay on the nemo-nano llama.cpp trial).
+  # MTP: tested Dec 22 and OFF. The DMTP5 drafter (1.07 GiB shard, still on disk) loads but drafts zero
+  # tokens on the 3090: the engine's own arch table says "drafting default off" for sm_86, and Strata's
+  # Dec 18 decision measured drafting net slower on every device tested. Flip back with
+  # `strata install --family nemochonk --model Ultra --mtp off→on` if a future engine enables it on Ampere.
   # The engine re-plans its memory tier at every start from the RAM/VRAM free then: qwen4 is evicted first
   # (~52 GB RAM + 24 GiB VRAM free), so the install-time "does not fit" words are stale, not the runtime plan.
   # Reasoning effort is low | high | max on this model (no medium/xhigh). Measured: see BENCHMARKS.md.
   "strata-nemochonk":
-    name: "Mistral 5 Nano NemoChonk 95B-A7B Ultra on Strata · 128K · DMTP5 MTP + vision · 3090 + RAM"
+    name: "Mistral 5 Nano NemoChonk 95B-A7B Ultra on Strata · 128K · vision · 3090 + RAM (MTP off on sm_86)"
     cmd: >-
       ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-nemochonk-ultra.json
       --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
