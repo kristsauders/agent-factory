@@ -250,5 +250,15 @@ on a 128-token test (was 63.5 with it), and the freed VRAM grew the expert pool 
 slots (37 % residency vs 35 %). The drafter was pure overhead here. Note: the "speculative decode on"
 startup line also prints on plain starts, so it is not evidence of the drafter being active.
 
+Input processing (from a real 10-request burst, 09:32-09:39, ~19K generated tokens): prompts 20K-108K
+tokens, prefill on new tokens ~1400-2000 tok/s once the prompt is large (small 20-30-token prompts are
+dominated by a ~0.4-0.6 s fixed overhead, 31-97 tok/s effective). Repeated turns in one conversation pass
+most of the history in the first 1-2 s and compute only the new tokens (~1400-1600 tok/s), consistent with
+prefix reuse, though the engine does not log reuse as explicitly as qwen4; a fresh 20K-token conversation
+took 12 s end to end. During prefill the 10-19 % of experts not in VRAM stream from pinned RAM at
+9.6-11.8 GiB/s over PCIe (58.65 GiB in one 6.11 s chunk). Compare strata-qwen4 on the same box: it reuses
+96-99.8 % of 100K+ token prompts from KV checkpoints and computes new tokens at ~1750-2400 tok/s, so a
+typical turn's input is 78-845 ms vs nemochonk's seconds.
+
 Routing: `strata_nemochonk_alone` set, in `with_helper`. Registered `local/strata-nemochonk` (variants
 low/high/max, 128K ctx / 16K out, image input).
