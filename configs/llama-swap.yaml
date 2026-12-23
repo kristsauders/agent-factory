@@ -59,7 +59,7 @@ models:
     checkEndpoint: /v1/models
     ttl: ${idle}
     filters:
-      setParams: { reasoning_budget_tokens: 10000 }
+      setParams: { reasoning_budget_tokens: 10000, reasoning_effort: low }
       setParamsByID:
         "${MODEL_ID}:low":    { reasoning_effort: low }
         "${MODEL_ID}:medium": { reasoning_effort: medium }
@@ -76,7 +76,7 @@ models:
     checkEndpoint: /v1/models
     ttl: ${idle}
     filters:
-      setParams: { reasoning_budget_tokens: 10000 }
+      setParams: { reasoning_budget_tokens: 10000, reasoning_effort: low }
       setParamsByID:
         "${MODEL_ID}:low":    { reasoning_effort: low }
         "${MODEL_ID}:medium": { reasoning_effort: medium }
@@ -103,7 +103,7 @@ models:
     # of re-reading the whole prompt (#6996). Prompt chunk is already 4096 at 128K (engine's own plan).
     # Note: Strata clamps reasoning_effort to no_think | high | max, so low/medium/high below all mean "high".
     filters:
-      setParams: { reasoning_budget_tokens: 8000, temperature: 0.9, top_p: 1.0 }
+      setParams: { reasoning_budget_tokens: 8000, temperature: 0.9, top_p: 1.0, reasoning_effort: low }
       setParamsByID:
         "${MODEL_ID}:low":    { reasoning_effort: low }
         "${MODEL_ID}:medium": { reasoning_effort: medium }
@@ -111,47 +111,18 @@ models:
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 131072 }
 
-  # Qwen4-35B-A3B (first open-weight Qwen4, Dec 4) on llama.cpp: 35B MoE / 3.8B active; the 11.5 GB Engram
-  # (PLE n-gram table) is mmap'd from SSD on CPU; the MTP drafter is inside the GGUF. Needs llama.cpp b12969+
-  # (#33626) for the qwen4 pre-tokenizer. Dec 10: 'current' is b13146 for every llama.cpp entry (two Qwen4 MTP
-  # fixes, #33702/#33778): qwen4 here 134-153 t/s vs 127-135 on b12992 (bench/update-2026-12-10.md).
-  # Kept as the llama.cpp fallback: 'strata-qwen4' below is the same model, faster,
-  # and it holds 256K where llama.cpp cannot (fit abort at 262144).
-  # Dec 4 measurements (see BENCHMARKS.md): on the 3090 alone, 128K + q8_0 KV + MTP only fits with a smaller
-  # compute buffer (-ub 256; the default 512 OOMs): 1800 t/s prompt, 127.6 t/s generation, 23.7 GB peak.
-  # Both cards (-ts 3,1) give 2208 / 115.6 but take the 2070 SUPER away from 'helper', so the 3090-only config wins.
-  # --moe-cache-mib does nothing while every expert is on the GPU (llama.cpp disables it) and is slower when
-  # experts move to RAM (-ncmoe 20: 1117 t/s prompt), so it stays off here.
-  "qwen4":
-    name: "Qwen4-35B-A3B IQ4_XS · 128K · 3090 + SSD engram · Qwen4 trial"
-    cmd: >-
-      ${env.HOME}/factory/bin/llama.cpp/current/llama-server
-      --host 127.0.0.1 --port ${PORT} -np 1 -fa on -ngl 99 --jinja --metrics --no-webui
-      -m ${models}/Qwen4-35B-A3B-GGUF/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
-      -c 131072 -ub 256 --device CUDA0 ${kv8} ${mtp} ${qwen_thinking} --reasoning-effort high ${think32}
-      --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/current"]
-    ttl: ${idle}
-    filters: &qwen_effort
-      setParamsByID:
-        "${MODEL_ID}:low":    { chat_template_kwargs: { reasoning_effort: low } }
-        "${MODEL_ID}:medium": { chat_template_kwargs: { reasoning_effort: medium } }
-        "${MODEL_ID}:high":   { chat_template_kwargs: { reasoning_effort: high } }
-        "${MODEL_ID}:xhigh":  { chat_template_kwargs: { reasoning_effort: xhigh } }
-    capabilities: { tools: true, context: 131072 }
-
   # The same Unsloth UD-IQ4_XS GGUFs on Strata's own engine (strata 0.2.27, engine strata-q4-lite 0.1.74),
   # installed from the files on disk: strata install --family qwen4-35b-a3b --model UD-IQ4_XS --gguf-dir ... --no-start.
   # Strata builds its own 19.9 GB 'trunk40' view next to the shards, keeps the 10.7 GiB Engram table in RAM, caches
   # all 10240 experts on the 3090 (16.25 GiB) and adds a 928 MiB MTP drafter built from the BF16 mtp.* tensors.
-  # Faster and roomier than the llama.cpp route (BENCHMARKS.md, Dec 4): 2750-3000 t/s prompt, 190-220 t/s generation,
+  # Dec 23: llama.cpp `qwen4` fallback entry removed (same GGUFs, slower, unused); this is the only Qwen4 route. 2750-3000 t/s prompt, 190-220 t/s generation,
   # 22.7 GB VRAM, ~31 GB RAM, and 256K fits (-c 262144) where llama.cpp aborts the fit. Load 44 s cold / 18 s warm.
   # Dec 10: Strata 0.2.29 (engine 0.1.77); MTP layer rebuilt from Qwen's Dec 7 weights, then DFlash2 drafting
   # chosen ("drafting": "dflash2" in the run config): 205-211 t/s vs 182-193 new MTP, 161-180 old MTP.
   # Run config installed by setup, edited to --max-context 262144 (backup of the 131072 version in
-  # /tmp/opencode/strata-backup-20261204/). Thinking on, effort high, vision off: NVIDIA vision for Qwen4 is
-  # untested in 0.2.27 and crashed on UD packages (#7905). Like the other Strata entries, reasoning_effort is
-  # clamped to no_think | high | max, so :low/:medium/:high all land on "high".
+  # /tmp/opencode/strata-backup-20261204/). Thinking on, effort low; vision settings are in the run config.
+  # NVIDIA vision for Qwen4 was untested in 0.2.27 and crashed on UD packages (#7905). Qwen4 accepts
+  # off | low | high | xhigh; the router sends low unless a request explicitly selects another effort.
   # Dec 15: "parallel": 2 added to the run config (backup in /tmp/opencode/strata-backup-20261215/): two batch
   # slots, each with its own DFlash2 drafter; expert cache 9561/10240 pairs, ~1.2 GiB VRAM headroom, cold load
   # 32 s -> 102 s. No solo speed change; concurrent requests (subagents, parallel chats) no longer queue
@@ -164,37 +135,13 @@ models:
     checkEndpoint: /v1/models
     ttl: ${idle}
     filters:
-      setParams: { reasoning_budget_tokens: 20000 }
+      setParams: { reasoning_budget_tokens: 20000, reasoning_effort: low }
       setParamsByID:
         "${MODEL_ID}:low":    { reasoning_effort: low }
         "${MODEL_ID}:medium": { reasoning_effort: medium }
         "${MODEL_ID}:high":   { reasoning_effort: high }
         "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 262144 }
-
-  # Mistral 5 Nano ("NemoChonk Nano 95B-A7B", Dec 2026) trial on llama.cpp: 95.2B MoE / 6.7B active, hybrid
-  # GDN-SSM + DSA sparse attention (only ~10 of 40 layers keep KV), 1M ctx claimed. Needs llama.cpp b13448+
-  # (#35028), so this entry uses the llama-b13499 build dir directly, not 'current'. 53.4 GB Unsloth UD-Q4_K_XL
-  # (dynamic quant, near-lossless KLD, unsloth's pick for 64 GB machines). 3090 holds the non-expert weights plus
-  # the last 12 layers of experts; --n-cpu-moe 28 keeps the first 28 layers' experts in RAM (~35 GB). Decode is
-  # RAM-bandwidth-bound: expect ~15-25 t/s, well under the Strata route (~70 t/s on a 3090) that PR #10138 will
-  # bring; this entry is for a quality trial only. 64K context: KV is small (sparse attention) but no need for more.
-  # Reasoning effort is low | high | max on this model (no medium/xhigh).
-  "nemo-nano":
-    name: "Mistral 5 Nano 95B UD-Q4_K_XL · 64K · 3090 + RAM experts · quality trial"
-    cmd: >-
-      ${env.HOME}/factory/bin/llama.cpp/llama-b13499/llama-server
-      --host 127.0.0.1 --port ${PORT} -np 1 -fa on -ngl 99 --jinja --metrics --no-webui
-      -m ${models}/NemoChonk-Nano-95B-GGUF/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf
-      -c 65536 --device CUDA0 --n-cpu-moe 28 ${kv8}
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b13499"]
-    ttl: ${idle}
-    filters:
-      setParamsByID:
-        "${MODEL_ID}:low":  { chat_template_kwargs: { reasoning_effort: low } }
-        "${MODEL_ID}:high": { chat_template_kwargs: { reasoning_effort: high } }
-        "${MODEL_ID}:max":  { chat_template_kwargs: { reasoning_effort: max } }
-    capabilities: { tools: true, context: 65536 }
 
   # Muse Glimmer 1.5 30B (Meta, Dec 18 2026, Apache 2.0): dense 30B multimodal (image+video), reasoning
   # effort low..xhigh, beats Qwen4-35B-A3B on Meta's agentic/coding benchmarks (DeepSWE 74.1 vs 63.0).
@@ -212,7 +159,7 @@ models:
       --mmproj ${models}/Muse-Glimmer-1.5-30B-GGUF/INT4-Q4_K/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf
       --model-draft ${models}/Muse-Glimmer-1.5-30B-GGUF/INT4-Q4_K/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
       --spec-type draft-dflash2 --spec-draft-n-max 8 -ngld 999
-      -c 131072 --device CUDA0 ${kv8}
+      -c 131072 --device CUDA0 ${kv8} --reasoning-effort low
     env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b13556"]
     ttl: ${idle}
     filters:
@@ -222,30 +169,10 @@ models:
         "${MODEL_ID}:xhigh": { chat_template_kwargs: { reasoning_effort: xhigh } }
     capabilities: { tools: true, context: 131072 }
 
-  # Muse Glimmer 1.5 30B on the Strata engine (strata 0.2.38, engine strata-glimmer 0.1.90), installed Dec 22
-  # from the SAME Meta INT4-Q4_K GGUFs as the llama.cpp trial above: strata install --family glimmer
-  # --model INT4-Q4_K --gguf-dir ... --vision yes --no-start. DFlash-2 drafting via the shipped drafter GGUF
-  # (--draft), 128K ctx, lazy GPU vision (projector loads only when a picture arrives). Run config:
-  # ~/.local/share/strata/install/strata-glimmer-int4-q4_k.json. Measured: see BENCHMARKS.md.
-  "strata-glimmer":
-    name: "Muse Glimmer 1.5 30B INT4-Q4_K on Strata glimmer · 128K · DFlash-2 + vision · 3090 full GPU"
-    cmd: >-
-      ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-glimmer-int4-q4_k.json
-      --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
-    checkEndpoint: /v1/models
-    ttl: ${idle}
-    filters:
-      setParamsByID:
-        "${MODEL_ID}:low":    { reasoning_effort: low }
-        "${MODEL_ID}:medium": { reasoning_effort: medium }
-        "${MODEL_ID}:high":   { reasoning_effort: high }
-        "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
-    capabilities: { tools: true, context: 131072 }
-
   # Mistral 5 Nano NemoChonk-Nano-95B-A7B on the Strata engine (strata 0.2.38, engine strata-nemochonk),
   # installed Dec 22: Strata's own Ultra pack (47.2 GiB .strata, experts at 4.25-bit MXFP4, the quality build)
   # + Vision shard (1.74 GiB, CPU-side encoder keeps ~2 GiB VRAM for hot experts). The shipped engine reads
-  # .strata packs only (the 53.4 GB UD-Q4_K_XL GGUFs stay on the nemo-nano llama.cpp trial).
+  # .strata packs only; the old llama.cpp GGUF route was removed with the other redundant entries.
   # MTP: tested Dec 22 and OFF. The DMTP5 drafter (1.07 GiB shard, still on disk) loads but drafts zero
   # tokens on the 3090: the engine's own arch table says "drafting default off" for sm_86, and Strata's
   # Dec 18 decision measured drafting net slower on every device tested. Flip back with
@@ -261,6 +188,7 @@ models:
     checkEndpoint: /v1/models
     ttl: ${idle}
     filters:
+      setParams: { reasoning_effort: low }
       setParamsByID:
         "${MODEL_ID}:low":  { reasoning_effort: low }
         "${MODEL_ID}:high": { reasoning_effort: high }
@@ -273,17 +201,15 @@ routing:
     settings:
       matrix:
         # Which models may be loaded at the same time. A model in no set runs alone.
-        # The Strata models and qwen4 use only the 3090,
+        # The Strata models and muse-glimmer use only the 3090,
         # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | qwen4 | strata-qwen4 | nemo-nano | muse-glimmer | strata-glimmer | strata-nemochonk) & helper"
+          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | strata-qwen4 | muse-glimmer | strata-nemochonk) & helper"
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
           strata_qwen4_alone: "strata-qwen4"
-          nemo_nano_alone: "nemo-nano"
           muse_glimmer_alone: "muse-glimmer"
-          strata_glimmer_alone: "strata-glimmer"
           strata_nemochonk_alone: "strata-nemochonk"
         evict_costs:
           helper: 1

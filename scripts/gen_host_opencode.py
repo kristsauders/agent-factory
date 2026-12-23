@@ -4,6 +4,54 @@
 Writes ~/.config/opencode/opencode.json and links the factory's subagents into ~/.config/opencode/agent/.
 Rerun after changing models or agents in configs/opencode/. Usage: gen_host_opencode.py"""
 import json, os
+
+
+def native_local_provider(local):
+    """OpenCode 2's native provider format, including a low-effort request default.
+
+    The source config stays in the legacy format for the sandbox's OpenCode 1.x.
+    Keep the legacy provider too: OpenCode 2 accepts both, and the native entry
+    supplies the model-level defaults that the legacy root model cannot express.
+    """
+    models = {}
+    for key, old in local["models"].items():
+        variants = old.get("variants", {})
+        capabilities = {}
+        if "tool_call" in old:
+            capabilities["tools"] = old["tool_call"]
+        if "temperature" in old:
+            capabilities["temperature"] = old["temperature"]
+        if "reasoning" in old:
+            reasoning = {"supported": old["reasoning"]}
+            if old["reasoning"]:
+                reasoning.update(toggle=True, effort=list(variants))
+            capabilities["reasoning"] = reasoning
+        modalities = old.get("modalities")
+        if modalities:
+            capabilities["input"] = modalities.get("input", ["text"])
+            capabilities["output"] = modalities.get("output", ["text"])
+        elif old.get("attachment"):
+            capabilities["input"] = ["text", "image"]
+            capabilities["output"] = ["text"]
+        model = {
+            "modelID": old.get("id", key),
+            "name": old["name"],
+            "limit": old["limit"],
+            "capabilities": capabilities,
+        }
+        if variants:
+            model["variants"] = [{"id": name, "body": body} for name, body in variants.items()]
+        if old.get("reasoning"):
+            model["body"] = {"reasoning_effort": "low"}
+        models[key] = model
+    return {
+        "name": local["name"],
+        "package": "@opencode/ai/providers/openai-compatible",
+        "settings": dict(local.get("options", {})),
+        "models": models,
+    }
+
+
 H = os.path.expanduser("~")
 src = json.load(open(f"{H}/factory/configs/opencode/opencode.json"))
 local = json.loads(json.dumps(src["provider"]["local"]))
@@ -21,6 +69,9 @@ cfg = {
     # OpenRouter (host only, Dec 13): the key lives in a private file (mode 600) outside the repo, read via {file:}
     "provider": {"local": local,
                  "openrouter": {"options": {"apiKey": "{file:" + f"{H}/.config/opencode/openrouter.key" + "}"}}},
+    # OpenCode 2 desktop/terminal/web/mobile use this native provider. The legacy
+    # provider above remains for OpenCode 1.x and for scripts using the source config.
+    "providers": {"local": native_local_provider(local)},
     "agent": {k: {kk: vv for kk, vv in v.items() if kk != "model"}
                  | ({"description": "Everyday use (web lookups, small edits, machine tweaks): the chat's model at low "
                                     "reasoning effort, for faster turns."} if k == "quick" else {})

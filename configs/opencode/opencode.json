@@ -161,51 +161,6 @@
             ]
           }
         },
-        "qwen4": {
-          "name": "qwen4 \u00b7 Qwen4-35B-A3B UD-IQ4_XS on llama.cpp b12992 \u00b7 128K (3090 + SSD engram) \u00b7 fallback route",
-          "reasoning": true,
-          "tool_call": true,
-          "temperature": true,
-          "limit": {
-            "context": 131072,
-            "output": 32768
-          },
-          "variants": {
-            "low": {
-              "reasoning_effort": "low"
-            },
-            "medium": {
-              "reasoning_effort": "medium"
-            },
-            "high": {
-              "reasoning_effort": "high"
-            },
-            "xhigh": {
-              "reasoning_effort": "xhigh"
-            }
-          }
-        },
-        "nemo-nano": {
-          "name": "nemo-nano · Mistral 5 Nano 95B-A7B UD-Q4_K_XL on llama.cpp b13499 · 64K (3090 + RAM experts) · quality trial",
-          "reasoning": true,
-          "tool_call": true,
-          "temperature": true,
-          "limit": {
-            "context": 65536,
-            "output": 16384
-          },
-          "variants": {
-            "low": {
-              "reasoning_effort": "low"
-            },
-            "high": {
-              "reasoning_effort": "high"
-            },
-            "max": {
-              "reasoning_effort": "max"
-            }
-          }
-        },
         "muse-glimmer": {
           "name": "muse-glimmer · Muse Glimmer 1.5 30B INT4-Q4_K + DFlash-2 on llama.cpp b13556 · 128K (3090 full GPU) · agentic trial",
           "reasoning": true,
@@ -218,40 +173,6 @@
           "variants": {
             "low": {
               "reasoning_effort": "low"
-            },
-            "high": {
-              "reasoning_effort": "high"
-            },
-            "xhigh": {
-              "reasoning_effort": "xhigh"
-            }
-          },
-          "attachment": true,
-          "modalities": {
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text"
-            ]
-          }
-        },
-        "strata-glimmer": {
-          "name": "strata-glimmer · Muse Glimmer 1.5 30B INT4-Q4_K on Strata glimmer · 128K · DFlash-2 + vision (3090 full GPU)",
-          "reasoning": true,
-          "tool_call": true,
-          "temperature": true,
-          "limit": {
-            "context": 131072,
-            "output": 32768
-          },
-          "variants": {
-            "low": {
-              "reasoning_effort": "low"
-            },
-            "medium": {
-              "reasoning_effort": "medium"
             },
             "high": {
               "reasoning_effort": "high"

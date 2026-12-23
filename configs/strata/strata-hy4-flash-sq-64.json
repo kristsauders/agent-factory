@@ -28,6 +28,7 @@
  "lib_dirs": [],
  "port": 8080,
  "drafting": "dfly2",
+ "reasoning_effort": "low",
  "gpu_roles": {
   "0": "main"
  },

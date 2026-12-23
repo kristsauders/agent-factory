@@ -12,8 +12,9 @@ to you too.
 - Ubuntu (primary OS). i7-9700K (8 cores), 64 GB DDR4, RTX 3090 (GPU 0, power-capped at 200 W on purpose for fan
   noise: never raise it; headless, models only) and RTX 2070 SUPER (GPU 1, PCIe x4 slot; drives the display and
   games, so only the small `helper` model runs on it).
-- Models behind llama-swap: `strata-qwen4` (main), `strata-flashnext`, `strata-inkling`, `strata-hy4`, `qwen4`
-  (llama.cpp fallback) and `helper`. The Strata models and `qwen4` each need most of the 3090, so they evict each other.
+- Models behind llama-swap: `strata-qwen4` (main), `strata-flashnext`, `strata-inkling`, `strata-hy4`,
+  `muse-glimmer`, `strata-nemochonk` and `helper`. The Strata models and `muse-glimmer` each need most of the 3090,
+  so they evict each other.
 - Factory root: `~/factory` (a git repo; commit config and script changes there with clear messages).
   - `configs/llama-swap.yaml`: every local model (llama-swap on 127.0.0.1:9292, user service `llama-swap`).
   - `configs/opencode/`: the sandboxed OpenCode's config, agents and AGENTS.md (mounted into the container).
