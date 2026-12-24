@@ -147,7 +147,7 @@ models:
   # effort low..xhigh, beats Qwen4-35B-A3B on Meta's agentic/coding benchmarks (DeepSWE 74.1 vs 63.0).
   # Meta's QAD INT4 quant (2.0% avg degradation), 15.7 GB, plus the shipped DFlash-2 drafter (1.9 GB) and
   # the 1.5 vision projector (1.7 GB): ~19.3 GB total, fits the 3090 whole, no RAM offload. Needs llama.cpp
-  # b13489+ for 1.5 vision/video (#35153); uses the llama-b13556 build dir. 128K context, q8 KV. Video
+  # b13489+ for 1.5 vision/video (#35153); uses the llama-b13696 build dir. 128K context, q8 KV. Video
   # inputs work (ffmpeg present). Speculative decoding: draft-dflash2, n-max 8; measured 2026-12-20: 58-84 t/s
   # depending on draft acceptance (28-42%, mean accepted len 3.2-4.4), ~20 GB VRAM, ~22 s load.
   "muse-glimmer":
