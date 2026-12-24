@@ -153,20 +153,41 @@ models:
   "muse-glimmer":
     name: "Muse Glimmer 1.5 30B INT4-Q4_K + DFlash-2 · 128K · 3090 full GPU · agentic trial"
     cmd: >-
-      ${env.HOME}/factory/bin/llama.cpp/llama-b13556/llama-server
+      ${env.HOME}/factory/bin/llama.cpp/llama-b13696/llama-server
       --host 127.0.0.1 --port ${PORT} -np 1 -fa on -ngl 99 --jinja --metrics --no-webui
       -m ${models}/Muse-Glimmer-1.5-30B-GGUF/INT4-Q4_K/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
       --mmproj ${models}/Muse-Glimmer-1.5-30B-GGUF/INT4-Q4_K/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf
       --model-draft ${models}/Muse-Glimmer-1.5-30B-GGUF/INT4-Q4_K/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf
       --spec-type draft-dflash2 --spec-draft-n-max 8 -ngld 999
       -c 131072 --device CUDA0 ${kv8} --reasoning-effort low
-    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b13556"]
+    env: ["CUDA_DEVICE_ORDER=PCI_BUS_ID", "LD_LIBRARY_PATH=${env.HOME}/factory/bin/llama.cpp/llama-b13696"]
     ttl: ${idle}
     filters:
       setParamsByID:
         "${MODEL_ID}:low":   { chat_template_kwargs: { reasoning_effort: low } }
         "${MODEL_ID}:high":  { chat_template_kwargs: { reasoning_effort: high } }
         "${MODEL_ID}:xhigh": { chat_template_kwargs: { reasoning_effort: xhigh } }
+    capabilities: { tools: true, context: 131072 }
+
+  # Muse Glimmer 1.5 30B on the Strata engine (strata 0.2.41, engine strata-glimmer 0.1.93), installed Dec 22
+  # from the SAME Meta INT4-Q4_K GGUFs as the llama.cpp trial above: strata install --family glimmer
+  # --model INT4-Q4_K --gguf-dir ... --vision yes --no-start. DFlash-2 drafting via the shipped drafter GGUF
+  # (--draft), 128K ctx, lazy GPU vision. Run config: ~/.local/share/strata/install/strata-glimmer-int4-q4_k.json
+  # (Dec 24: --kv q8_0, backed up as .bak-20261224). Measured Dec 24 on engine 0.1.93: 72-73 t/s on 256 tok,
+  # 66 t/s on 1024 tok vs llama.cpp 64-65 / 57 t/s; the faster Glimmer route now. See BENCHMARKS.md.
+  "strata-glimmer":
+    name: "Muse Glimmer 1.5 30B INT4-Q4_K on Strata glimmer · 128K · DFlash-2 + vision · 3090 full GPU"
+    cmd: >-
+      ${env.HOME}/.local/bin/strata serve --profile ${env.HOME}/.local/share/strata/install/strata-glimmer-int4-q4_k.json
+      --host 127.0.0.1 --port ${PORT} --shutdown-timeout 5
+    checkEndpoint: /v1/models
+    ttl: ${idle}
+    filters:
+      setParamsByID:
+        "${MODEL_ID}:low":    { reasoning_effort: low }
+        "${MODEL_ID}:medium": { reasoning_effort: medium }
+        "${MODEL_ID}:high":   { reasoning_effort: high }
+        "${MODEL_ID}:xhigh":  { reasoning_effort: xhigh }
     capabilities: { tools: true, context: 131072 }
 
   # Mistral 5 Nano NemoChonk-Nano-95B-A7B on the Strata engine (strata 0.2.38, engine strata-nemochonk),
@@ -204,12 +225,13 @@ routing:
         # The Strata models and muse-glimmer use only the 3090,
         # so the helper (2070 SUPER) can stay loaded next to them (Nov 28: titles/summaries/explore run on the helper).
         sets:
-          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | strata-qwen4 | muse-glimmer | strata-nemochonk) & helper"
+          with_helper: "(strata-flashnext | strata-inkling | strata-hy4 | strata-qwen4 | muse-glimmer | strata-glimmer | strata-nemochonk) & helper"
           strata_inkling_alone: "strata-inkling"
           strata_flashnext_alone: "strata-flashnext"
           strata_hy4_alone: "strata-hy4"
           strata_qwen4_alone: "strata-qwen4"
           muse_glimmer_alone: "muse-glimmer"
+          strata_glimmer_alone: "strata-glimmer"
           strata_nemochonk_alone: "strata-nemochonk"
         evict_costs:
           helper: 1

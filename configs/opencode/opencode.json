@@ -162,7 +162,7 @@
           }
         },
         "muse-glimmer": {
-          "name": "muse-glimmer · Muse Glimmer 1.5 30B INT4-Q4_K + DFlash-2 on llama.cpp b13556 · 128K (3090 full GPU) · agentic trial",
+          "name": "muse-glimmer \u00b7 Muse Glimmer 1.5 30B INT4-Q4_K + DFlash-2 on llama.cpp b13556 \u00b7 128K (3090 full GPU) \u00b7 agentic trial",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,
@@ -192,8 +192,42 @@
             ]
           }
         },
+        "strata-glimmer": {
+          "name": "strata-glimmer \u00b7 Muse Glimmer 1.5 30B INT4-Q4_K on Strata glimmer \u00b7 128K \u00b7 DFlash-2 + vision (3090 full GPU)",
+          "reasoning": true,
+          "tool_call": true,
+          "temperature": true,
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          },
+          "variants": {
+            "low": {
+              "reasoning_effort": "low"
+            },
+            "medium": {
+              "reasoning_effort": "medium"
+            },
+            "high": {
+              "reasoning_effort": "high"
+            },
+            "xhigh": {
+              "reasoning_effort": "xhigh"
+            }
+          },
+          "attachment": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
         "strata-nemochonk": {
-          "name": "strata-nemochonk · Mistral 5 Nano NemoChonk 95B-A7B Ultra on Strata · 128K · vision (3090 + RAM, MTP off on sm_86)",
+          "name": "strata-nemochonk \u00b7 Mistral 5 Nano NemoChonk 95B-A7B Ultra on Strata \u00b7 128K \u00b7 vision (3090 + RAM, MTP off on sm_86)",
           "reasoning": true,
           "tool_call": true,
           "temperature": true,

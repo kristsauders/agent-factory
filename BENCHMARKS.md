@@ -262,3 +262,27 @@ typical turn's input is 78-845 ms vs nemochonk's seconds.
 
 Routing: `strata_nemochonk_alone` set, in `with_helper`. Registered `local/strata-nemochonk` (variants
 low/high/max, 128K ctx / 16K out, image input).
+
+## 2026-12-24 Strata 0.2.41 (control + engines 0.1.93) and llama.cpp b13696
+
+Strata 0.2.38 → 0.2.41 (control 0.1.93; glimmer, nemochonk, q4_lite engines 0.1.93). Detached update script
+stopped llama-swap, ran `strata update --yes` twice, restarted. The updater warned it could not auto-refresh
+defaults for four old profiles (coder/hy4/inkling/flashnext); they run fine as-is (inkling, flashnext, hy4 smoke-tested OK).
+llama.cpp: built b13696 at `~/llama.cpp/build-b13696` (user-space CUDA 12.9 toolkit, `-DCMAKE_BUILD_RPATH=.../cuda-toolkit/lib64`),
+installed to `bin/llama.cpp/llama-b13696/`. `muse-glimmer` now points there; b13556 kept as fallback.
+
+Benchmarks (same 256-token Rayleigh prompt, temp 0, streamed; speed = chunks / (total - TTFT)):
+
+| route | engine/build | 16 tok canary | 256 tok | 1024 tok | notes |
+|---|---|---|---|---|---|
+| strata-glimmer, fp16 KV | glimmer 0.1.93 | 278 t/s | 73.4 / 71.7 | 65.6 | KV auto → fp16, 19.6 GiB VRAM, load ~45-50 s |
+| strata-glimmer, q8_0 KV | glimmer 0.1.93 | 271 t/s | 80.0 / 85.1 | 65.9 | **chosen**; run config `--kv q8_0` (backup .bak-20261224), 18.9 GiB, ~14 s load |
+| muse-glimmer | llama.cpp b13556 | 151 t/s | 65.1 / 64.9 | 57.6 | 5.3 s warm load |
+| muse-glimmer | llama.cpp b13696 | 158 t/s | 64.2 / 64.0 | 56.7 | no speed change; includes Dec 24 Muse parser tool-arg fix |
+| strata-qwen4 | q4_lite 0.1.93 | – | 154 / 199 (warm log) | – | prompt 1313 t/s; cold short-prompt run 70-74 t/s; on par with Dec 22 |
+| strata-nemochonk | nemochonk 0.1.93 | – | 65.2 (log) | – | ~82 s TTFT (cold load), same as Dec 22 (63-68 t/s) |
+
+Strata-glimmer is now the fastest Glimmer route (+25% on 256 tok, +15% on 1024 tok vs llama.cpp) and was re-added to
+llama-swap (`strata_glimmer_alone` set, with_helper) and to OpenCode (`local/strata-glimmer`, variants low..xhigh).
+`strata-qwen4` and `strata-nemochonk` show no regression on 0.1.93. No weights changed upstream (Glimmer INT4 Dec 18,
+NemoChonk Dec 19-21, Qwen4 Dec 9).
