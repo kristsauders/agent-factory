@@ -27,6 +27,8 @@ MODEL_ID = os.environ.get("QWEN_TTS_MODEL", "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoic
 DEVICE = os.environ.get("QWEN_TTS_DEVICE", "cuda:0")  # unit pins CUDA_VISIBLE_DEVICES=1
 DTYPE = os.environ.get("QWEN_TTS_DTYPE", "bfloat16")  # Turing (2070) has no native bf16: use float16
 DEFAULT_VOICE = os.environ.get("QWEN_TTS_VOICE", "Aiden")
+# Free-form style description passed to the model (tone, emotion, pacing). Empty = no instruction.
+INSTRUCT = os.environ.get("QWEN_TTS_INSTRUCT", "")
 
 app = FastAPI(title="qwen3-tts")
 _state: dict = {}
@@ -85,7 +87,7 @@ def speech(req: SpeechRequest) -> Response:
         if voice not in speakers:
             raise HTTPException(status_code=400, detail=f"unknown voice {req.voice!r}; have {_state['speakers']}")
         # Qwen3-TTS has no speed knob; approximate by asking for a pace in the instruction text.
-        instruct = ""
+        instruct = INSTRUCT
         if req.speed > 1.15:
             instruct = "Speak a little briskly, with energy."
         elif req.speed < 0.9:
