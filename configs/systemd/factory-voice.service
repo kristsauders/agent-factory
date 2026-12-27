@@ -3,6 +3,7 @@ Description=Voice page for OpenCode (hold-to-talk: Whisper in, Kokoro out via sp
 After=opencode-v2.service speaches.service
 
 [Service]
+EnvironmentFile=%h/factory/private/secrets.env
 WorkingDirectory=%h/factory/voice
 ExecStart=%h/factory/state/voice-venv/bin/uvicorn server:app --host 127.0.0.1 --port 8097 --ws-max-size 33554432
 Restart=on-failure

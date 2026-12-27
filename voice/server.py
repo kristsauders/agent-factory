@@ -90,6 +90,23 @@ def _token_ok(token: str | None, now: int | None = None) -> bool:
     return hmac.compare_digest(sig, expected)
 
 
+def _password_ok(password: str) -> bool:
+    """Accept the OpenCode service password, or the web-UI password (bcrypt hash, via the unit's
+    EnvironmentFile). The service password is an auto-generated token most people don't type by
+    heart; the UI password is the one they already use for the other LAN pages."""
+    if password and hmac.compare_digest(password, _expected_password()):
+        return True
+    hashed = os.environ.get("LLAMASWAP_UI_HASH", "")
+    if password and hashed.startswith("$2"):
+        try:
+            import bcrypt
+
+            return bcrypt.checkpw(password.encode(), hashed.encode())
+        except Exception:  # noqa: BLE001 - a bad hash just means this path doesn't match
+            return False
+    return False
+
+
 def _authed(request: Request) -> bool:
     return _token_ok(request.cookies.get(COOKIE))
 
@@ -344,7 +361,7 @@ async def login_post(request: Request) -> HTMLResponse | RedirectResponse:
     # Parse the form body by hand: the voice venv has no python-multipart.
     fields = parse_qs((await request.body()).decode("utf-8", "replace"))
     password = fields.get("password", [""])[0]
-    if password and hmac.compare_digest(password, _expected_password()):
+    if _password_ok(password):
         resp = RedirectResponse("/", status_code=303)
         resp.set_cookie(COOKIE, _make_token(), max_age=COOKIE_MAX_AGE, httponly=True,
                         samesite="lax", secure=_is_https(request), path="/")
