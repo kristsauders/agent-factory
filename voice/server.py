@@ -3,25 +3,29 @@
 Hold a button and talk: the browser records, Whisper (Speaches) turns it into text, the text goes to an OpenCode
 session, and the reply is spoken sentence by sentence with Kokoro (Speaches) while it is still being written.
 
-Runs on 127.0.0.1 only; configs/Caddyfile puts it on the LAN over HTTPS with the usual sign-in, because browsers
-only allow the microphone on HTTPS pages (or localhost). Secrets are read at runtime from the user's own config files
-and are never stored in this repository.
+Runs on 127.0.0.1 only; configs/Caddyfile puts it on the LAN over HTTPS, because browsers
+only allow the microphone on HTTPS pages (or localhost). Sign-in is a password form that sets a signed
+30-day cookie, so a saved home-screen web app does not re-prompt. Secrets are read at runtime from the
+user's own config files and are never stored in this repository.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
+import hmac
 import json
 import os
 import re
 import struct
+from urllib.parse import parse_qs
 import time
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HOME = Path.home()
 HERE = Path(__file__).resolve().parent
@@ -55,6 +59,54 @@ unclear, ask.
 def _opencode_auth() -> tuple[str, str]:
     data = json.loads((HOME / ".config/opencode/service.json").read_text())
     return ("opencode", data["password"])
+
+
+COOKIE = "voice_auth"
+COOKIE_MAX_AGE = 30 * 24 * 3600  # 30 days: sign in once on the LAN, then just talk
+
+
+def _expected_password() -> str:
+    return _opencode_auth()[1]
+
+
+def _make_token(now: int | None = None) -> str:
+    """Signed, expiring token derived from the OpenCode password (never stored anywhere)."""
+    exp = (now if now is not None else int(time.time())) + COOKIE_MAX_AGE
+    sig = hmac.new(_expected_password().encode(), str(exp).encode(), hashlib.sha256).hexdigest()
+    return f"{exp}.{sig}"
+
+
+def _token_ok(token: str | None, now: int | None = None) -> bool:
+    if not token or "." not in token:
+        return False
+    try:
+        exp_s, sig = token.split(".", 1)
+        exp = int(exp_s)
+    except ValueError:
+        return False
+    if exp < (now if now is not None else int(time.time())):
+        return False
+    expected = hmac.new(_expected_password().encode(), exp_s.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected)
+
+
+def _authed(request: Request) -> bool:
+    return _token_ok(request.cookies.get(COOKIE))
+
+
+def _is_https(request: Request) -> bool:
+    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
+
+
+_LOGIN_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voice sign-in</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f6f5f2;color:#1d1d1f}form{background:#fff;border:1px solid #e3e1dc;border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:12px;width:min(320px,90vw)}input{font:inherit;padding:10px;border:1px solid #ccc;border-radius:10px}button{font:inherit;padding:10px;border:0;border-radius:10px;background:#2f6f5e;color:#fff}.err{color:#a14a1a;font-size:14px}</style></head>
+<body><form method="post" action="/login"><h1>Voice sign-in</h1>
+<p>Enter the OpenCode password. It is remembered on this device for 30 days.</p>
+__ERROR__<label>Password <input type="password" name="password" autocomplete="current-password" required autofocus></label>
+<button type="submit">Continue</button></form></body></html>"""
 
 
 def _speaches_key() -> str:
@@ -260,9 +312,44 @@ async def _startup() -> None:
     oc = OpenCode()
 
 
-@app.get("/")
-async def index() -> FileResponse:
+@app.get("/", response_model=None)
+async def index(request: Request) -> FileResponse | RedirectResponse:
+    if not _authed(request):
+        return RedirectResponse("/login", status_code=303)
     return FileResponse(HERE / "static/index.html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/manifest.json")
+async def manifest() -> JSONResponse:
+    return JSONResponse(
+        {
+            "name": "Voice",
+            "short_name": "Voice",
+            "start_url": "/",
+            "display": "standalone",
+            "background_color": "#f6f5f2",
+            "theme_color": "#2f6f5e",
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/login")
+async def login_get() -> HTMLResponse:
+    return HTMLResponse(_LOGIN_HTML.replace("__ERROR__", ""))
+
+
+@app.post("/login", response_model=None)
+async def login_post(request: Request) -> HTMLResponse | RedirectResponse:
+    # Parse the form body by hand: the voice venv has no python-multipart.
+    fields = parse_qs((await request.body()).decode("utf-8", "replace"))
+    password = fields.get("password", [""])[0]
+    if password and hmac.compare_digest(password, _expected_password()):
+        resp = RedirectResponse("/", status_code=303)
+        resp.set_cookie(COOKIE, _make_token(), max_age=COOKIE_MAX_AGE, httponly=True,
+                        samesite="lax", secure=_is_https(request), path="/")
+        return resp
+    return HTMLResponse(_LOGIN_HTML.replace("__ERROR__", '<p class="err">Wrong password. Try again.</p>'), status_code=401)
 
 
 @app.get("/health")
@@ -401,6 +488,9 @@ class Conversation:
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket) -> None:
     assert oc is not None
+    if not _token_ok(ws.cookies.get(COOKIE)):
+        await ws.close(code=4401)
+        return
     await ws.accept()
     conv = Conversation(ws)
     try:

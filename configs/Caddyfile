@@ -3,7 +3,7 @@
 # configs/systemd/factory-lt-login.service, scripts/lt-login-helper.py) when reusing this repo elsewhere.
 #   https://192.168.202.132:8443  -> LoopTroop (127.0.0.1:3000; it only allows remote browsers over HTTPS)
 #   https://192.168.202.132:9443  -> llama-swap UI/API (127.0.0.1:9292), same user/password as OpenCode web
-#   https://192.168.202.132:9444  -> voice page (127.0.0.1:8097), same user/password
+#   https://192.168.202.132:9444  -> voice page (127.0.0.1:8097), sign-in via its own /login (30-day cookie)
 {
 	admin off
 	skip_install_trust
@@ -36,11 +36,10 @@ https://192.168.202.132:9443 {
 }
 
 # Voice page (voice/server.py, factory-voice.service). Browsers only allow the microphone on HTTPS pages.
+# Sign-in is handled by the voice server itself (POST /login sets a 30-day cookie), so a saved
+# home-screen web app opens straight to the page instead of re-prompting for a password.
 https://192.168.202.132:9444 {
 	tls internal
-	basic_auth {
-		opencode {env.LLAMASWAP_UI_HASH}
-	}
 	reverse_proxy 127.0.0.1:8097
 }
 

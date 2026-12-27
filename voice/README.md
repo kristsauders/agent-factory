@@ -18,10 +18,12 @@ Permission requests show up as buttons on the page.
 |---|---|
 | Server | `factory-voice.service`, `127.0.0.1:8097` (`state/voice-venv`: fastapi, uvicorn, httpx) |
 | On this machine | http://127.0.0.1:8097 |
-| On the LAN | https://192.168.202.132:9444 via Caddy (same sign-in as the llama-swap page) |
+| On the LAN | https://192.168.202.132:9444 via Caddy (sign in at `/login` once; a 30-day cookie remembers it) |
 
 Browsers only allow the microphone on HTTPS pages or localhost. Caddy's certificate is self-signed, so each device has
-to accept the warning once.
+to accept the warning once, and microphone permission must be allowed once per device (the page keeps the
+microphone stream open between holds, so it should not re-ask). After accepting the certificate, add the page
+to the home screen so it opens as a standalone app without Safari chrome.
 
 Secrets are read at runtime from `~/.config/opencode/service.json` and `~/.config/speaches/env`; nothing secret lives
 here. Settings can be changed with `VOICE_*` environment variables in the unit (see the top of `server.py`).
