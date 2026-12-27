@@ -28,7 +28,12 @@ DEVICE = os.environ.get("QWEN_TTS_DEVICE", "cuda:0")  # unit pins CUDA_VISIBLE_D
 DTYPE = os.environ.get("QWEN_TTS_DTYPE", "bfloat16")  # Turing (2070) has no native bf16: use float16
 DEFAULT_VOICE = os.environ.get("QWEN_TTS_VOICE", "Aiden")
 # Free-form style description passed to the model (tone, emotion, pacing). Empty = no instruction.
-INSTRUCT = os.environ.get("QWEN_TTS_INSTRUCT", "")
+INSTRUCT = os.environ.get(
+    "QWEN_TTS_INSTRUCT",
+    "Warm, friendly and upbeat: a helpful, confident assistant who genuinely enjoys helping. "
+    "Natural, relaxed American accent, clear and conversational, with a light cheerful tone "
+    "and a smile in the voice. Brisk but easy pacing, never rushed.",
+)
 
 app = FastAPI(title="qwen3-tts")
 _state: dict = {}
