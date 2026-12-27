@@ -4,6 +4,9 @@ After=opencode-v2.service speaches.service
 
 [Service]
 EnvironmentFile=%h/factory/private/secrets.env
+Environment=VOICE_TTS_URL=http://127.0.0.1:9395
+Environment=VOICE_TTS_MODEL=qwen3-tts-1.7b
+Environment=VOICE_TTS_VOICE=Aiden
 WorkingDirectory=%h/factory/voice
 ExecStart=%h/factory/state/voice-venv/bin/uvicorn server:app --host 127.0.0.1 --port 8097 --ws-max-size 33554432
 Restart=on-failure

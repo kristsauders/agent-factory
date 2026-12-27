@@ -31,6 +31,7 @@ HOME = Path.home()
 HERE = Path(__file__).resolve().parent
 OPENCODE = os.environ.get("VOICE_OPENCODE_URL", "http://127.0.0.1:4098")
 SPEACHES = os.environ.get("VOICE_SPEACHES_URL", "http://127.0.0.1:9393")
+TTS_URL = os.environ.get("VOICE_TTS_URL", SPEACHES)  # e.g. the Qwen3-TTS wrapper on 9395
 STT_MODEL = os.environ.get("VOICE_STT_MODEL", "deepdml/faster-whisper-large-v3-turbo-ct2")
 TTS_MODEL = os.environ.get("VOICE_TTS_MODEL", "speaches-ai/Kokoro-82M-v1.0-ONNX")
 TTS_VOICE = os.environ.get("VOICE_TTS_VOICE", "af_heart")
@@ -250,7 +251,7 @@ class Speaker:
         while (text := await self._queue.get()) is not None:
             try:
                 r = await self._http.post(
-                    f"{SPEACHES}/v1/audio/speech",
+                    f"{TTS_URL}/v1/audio/speech",
                     headers={"Authorization": f"Bearer {_speaches_key()}"},
                     json={
                         "model": TTS_MODEL,
@@ -259,10 +260,11 @@ class Speaker:
                         "speed": TTS_SPEED,
                         "response_format": "pcm",
                     },
-                    timeout=60,
+                    timeout=120,
                 )
                 r.raise_for_status()
-                await self._send_audio(_wav(r.content))
+                rate = int(r.headers.get("x-audio-sample-rate", TTS_RATE))
+                await self._send_audio(_wav(r.content, rate))
             except (httpx.HTTPError, RuntimeError):
                 continue  # a sentence that fails to synthesise is still on screen
 

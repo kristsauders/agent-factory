@@ -1,0 +1,17 @@
+[Unit]
+Description=Qwen3-TTS (1.7B CustomVoice) OpenAI-compatible TTS on the RTX 2070 SUPER, 127.0.0.1:9395
+After=network-online.target
+
+[Service]
+Environment=CUDA_VISIBLE_DEVICES=1
+Environment=QWEN_TTS_MODEL=Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice
+Environment=QWEN_TTS_VOICE=Aiden
+Environment=QWEN_TTS_DTYPE=bfloat16
+WorkingDirectory=%h/factory/tts
+ExecStart=%h/factory/state/qwen-tts-venv/bin/uvicorn server:app --host 127.0.0.1 --port 9395
+Restart=on-failure
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=default.target

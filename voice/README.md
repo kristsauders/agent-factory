@@ -27,3 +27,12 @@ to the home screen so it opens as a standalone app without Safari chrome.
 
 Secrets are read at runtime from `~/.config/opencode/service.json` and `~/.config/speaches/env`; nothing secret lives
 here. Settings can be changed with `VOICE_*` environment variables in the unit (see the top of `server.py`).
+
+## Voices
+
+By default the voice page uses Kokoro through speaches (`127.0.0.1:9393`). It can point at any
+OpenAI-compatible `/v1/audio/speech` endpoint with `VOICE_TTS_URL`. The unit sets it to the Qwen3-TTS
+wrapper (`factory/tts/server.py`, `factory-qwen-tts.service`, `127.0.0.1:9395`, pinned to the RTX 2070
+SUPER via `CUDA_VISIBLE_DEVICES=1`), which is more expressive and does not touch the 3090. Change
+`VOICE_TTS_VOICE` in the unit to switch speakers (Qwen3-TTS: Aiden, Ryan, Vivian, Serena, and more);
+remove the `VOICE_TTS_URL` line to go back to Kokoro.
